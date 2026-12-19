@@ -3015,7 +3015,7 @@ const Online = {
   },
   async refresh() {
     UI.lsTab = 'online'; UI.lsIndex = 0; this.list = []; this.error = '';
-    if (!this.db) { this.error = 'Online is not set up. Add your Supabase URL and key, or open the game from its claude.ai link.'; UI.renderLevelCard(); return; }
+    if (!this.db) { this.error = 'Online is not set up (build sb-3: url ' + (SUPABASE.url ? 'set' : 'EMPTY') + ', key ' + (SUPABASE.key ? 'set' : 'EMPTY') + '). Add your Supabase URL and key.'; UI.renderLevelCard(); return; }
     this.loading = true; UI.renderLevelCard();
     try {
       if (this.sb) {
@@ -3026,7 +3026,7 @@ const Online = {
         const snap = await this.db.collection('levels').orderBy('at', 'desc').limit(60).get();
         this.list = snap.docs.map(d => { try { return this.toLevel(d.data(), d.id); } catch (e) { return null; } }).filter(l => l && l.objects.length);
       }
-    } catch (e) { this.error = 'Could not load online levels. Check your connection and Supabase setup.'; }
+    } catch (e) { this.error = 'Could not load online levels (' + (e && e.message ? e.message : e) + '). If this says http 404, run supabase_setup.sql. If it says Failed to fetch, the page is blocking network requests (it must be opened from your own host or file, not inside claude.ai).'; }
     this.loading = false; UI.renderLevelCard();
   },
   async publish(lvl) {
@@ -3044,7 +3044,7 @@ const Online = {
         await this.db.collection('levels').doc(id).set({ name: lvl.name, author: 'Player ' + String(this.uid || '0000').slice(-4), uid: this.uid || '', bpm: lvl.bpm, song: lvl.song, themeKey: lvl.themeKey, startMode: lvl.startMode, startSpeed: lvl.startSpeed, n: lvl.objects.length, data: this.pack(lvl), at: Date.now() });
       }
       toast('PUBLISHED: ' + lvl.name, '#00ff88');
-    } catch (e) { toast(e.message === 'limit' ? 'DAILY PUBLISH LIMIT REACHED' : 'PUBLISH FAILED', '#ff5f6d'); }
+    } catch (e) { console.error('publish', e); toast(e.message === 'limit' ? 'DAILY PUBLISH LIMIT REACHED' : 'PUBLISH FAILED: ' + String(e && e.message || e).slice(0, 40), '#ff5f6d'); }
   },
   async remove(l) {
     try {
