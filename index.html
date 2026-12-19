@@ -15,6 +15,7 @@
     background: #070914; font-family: 'Inter', sans-serif; color: #fff;
     touch-action: none;
   }
+  input, textarea, select { user-select: text; -webkit-user-select: text; }
   canvas { display: block; width: 100%; height: 100%; }
   .gd-font { font-family: 'Orbitron', 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
   .gd-outline { -webkit-text-stroke: 2.5px #000; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0,0,0,0.85), 0 0 24px rgba(0,255,220,0.45); }
@@ -132,6 +133,7 @@
       </button>
     </div>
     <div class="flex items-center justify-center gap-3 sm:gap-5 pointer-events-auto mb-2">
+      <button id="btn-open-hub" class="gd-btn gd-btn-green px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black gd-font gap-2"><span>▦</span><span>HUB</span></button>
       <button id="btn-open-stats" class="gd-btn gd-btn-purple px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black gd-font gap-2">
         <span>🏆</span><span class="hidden sm:inline">STATS</span>
       </button>
@@ -160,6 +162,7 @@
         <span class="text-amber-300 ml-1">◉</span><span id="ls-total-coins">0</span>
       </div>
     </div>
+    <input id="ls-search" type="text" maxlength="22" placeholder="search online levels by name..." class="hidden w-full max-w-sm mb-3 bg-black/60 border-2 border-white/40 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-cyan-400" />
     <div class="w-full flex items-center justify-center gap-2 sm:gap-5">
       <button id="btn-ls-prev" class="gd-btn gd-btn-dark w-12 h-24 sm:w-14 sm:h-28 rounded-2xl text-2xl font-black shrink-0">◀</button>
       <div id="ls-card" class="gd-panel flex-1 max-w-xl p-5 sm:p-7 flex flex-col items-center text-center relative overflow-hidden">
@@ -1152,14 +1155,14 @@ const Game = {
         pr.normal = 100;
         this.collectedCoins.forEach((c, idx) => { if (c) pr.coins[idx] = true; });
         if (firstClear) {
-          Storage.data.stats.stars += (this.activeLevel.stars || 1);
-          Storage.data.stats.orbs += (this.activeLevel.stars || 1) * 50;
+          Storage.data.stats.stars += (this.activeLevel.stars || 0);
+          Storage.data.stats.orbs += (this.activeLevel.stars || 0) * 50;
           Storage.data.stats.completed++;
         } else {
           Storage.data.stats.orbs += 15;
         }
       }
-      Storage.save();
+      Storage.save(); Account.pushStats();
       if (!this.practiceMode) {
         const fresh = OFFICIAL_LEVELS.filter((l, i) => lockedBefore[i] && !isLocked(l));
         if (fresh.length) setTimeout(() => toast('UNLOCKED: ' + fresh.map(l => l.name).join(', '), '#fbbf24'), 700);
@@ -2536,7 +2539,7 @@ const UI = {
 
   showScreen(name) {
     Game.screen = name;
-    ['screen-menu','screen-levels','screen-pause','screen-complete','screen-garage','screen-settings','screen-stats','screen-editor','hud','screen-json'].forEach(id => {
+    ['screen-menu','screen-levels','screen-pause','screen-complete','screen-garage','screen-settings','screen-stats','screen-editor','hud','screen-json','screen-hub','screen-account','screen-ranks','screen-quests'].forEach(id => {
       document.getElementById(id).classList.add('hidden');
     });
     if (name === 'MENU') document.getElementById('screen-menu').classList.remove('hidden');
@@ -2558,6 +2561,10 @@ const UI = {
     if (name === 'GARAGE') { document.getElementById('screen-garage').classList.remove('hidden'); this.renderGarage(); }
     if (name === 'SETTINGS') { document.getElementById('screen-settings').classList.remove('hidden'); this.syncSettingsUI(); }
     if (name === 'STATS') { document.getElementById('screen-stats').classList.remove('hidden'); this.renderStats(); }
+    if (name === 'HUB') { document.getElementById('screen-hub').classList.remove('hidden'); Hub.render(); }
+    if (name === 'ACCOUNT') { document.getElementById('screen-account').classList.remove('hidden'); Account.render(); }
+    if (name === 'RANKS') { document.getElementById('screen-ranks').classList.remove('hidden'); Ranks.load(); }
+    if (name === 'QUESTS') { document.getElementById('screen-quests').classList.remove('hidden'); Quests.render(); }
     if (name === 'EDITOR') { document.getElementById('screen-editor').classList.remove('hidden'); Editor.renderPalette(); Editor.syncTools(); }
   },
 
@@ -2570,7 +2577,8 @@ const UI = {
     return `<svg viewBox="0 0 48 48" class="w-full h-full drop-shadow">${horns}<circle cx="24" cy="24" r="21" fill="${color}" stroke="#000" stroke-width="3.5"/>${eyes}${mouth}</svg>`;
   },
 
-  curList() { return this.lsTab === 'official' ? OFFICIAL_LEVELS : this.lsTab === 'online' ? Online.list : Storage.data.customLevels; },
+  q: '',
+  curList() { return this.lsTab === 'official' ? OFFICIAL_LEVELS : this.lsTab === 'online' ? Online.list.filter(l => !this.q || l.name.toLowerCase().includes(this.q)) : Storage.data.customLevels; },
   renderLevelCard() {
     document.getElementById('ls-total-stars').textContent = Storage.data.stats.stars;
     document.getElementById('ls-total-orbs').textContent = Storage.data.stats.orbs;
@@ -2578,6 +2586,7 @@ const UI = {
     document.getElementById('tab-custom').className = `gd-btn ${this.lsTab==='custom'?'gd-btn-blue':'gd-btn-dark'} px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font`;
 
     const list = this.curList();
+    document.getElementById('ls-search').classList.toggle('hidden', this.lsTab !== 'online');
     document.getElementById('tab-online').className = `gd-btn ${this.lsTab==='online'?'gd-btn-blue':'gd-btn-dark'} px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font`;
     const emptyEl = document.getElementById('ls-empty-custom');
     const contentEl = document.getElementById('ls-card-content');
@@ -2763,16 +2772,16 @@ document.getElementById('btn-confirm-no').addEventListener('click', () => Confir
 document.getElementById('btn-confirm-yes').addEventListener('click', () => { const f = Confirm.cb; Confirm.close(); if (f) f(); });
 const bind = (id, fn) => document.getElementById(id).addEventListener('click', () => { AudioEngine.unlock(); fn(); });
 
-bind('btn-open-garage', () => UI.showScreen('GARAGE'));
-bind('btn-open-levels', () => UI.showScreen('LEVELS'));
+bind('btn-open-garage', () => { UI.home = 'MENU'; UI.showScreen('GARAGE'); });
+bind('btn-open-levels', () => { UI.home = 'MENU'; UI.showScreen('LEVELS'); });
 bind('btn-open-editor', () => { Editor.newLevel(); UI.showScreen('EDITOR'); });
-bind('btn-open-stats', () => UI.showScreen('STATS'));
-bind('btn-open-settings', () => UI.showScreen('SETTINGS'));
+bind('btn-open-stats', () => { UI.home = 'MENU'; UI.showScreen('STATS'); });
+bind('btn-open-settings', () => { UI.home = 'MENU'; UI.showScreen('SETTINGS'); });
 bind('btn-quick-mute', () => { Storage.data.settings.musicOn = !Storage.data.settings.musicOn; AudioEngine.syncVolume(); Storage.save(); UI.syncSettingsUI(); });
 
 bind('btn-quick-reset', () => Confirm.ask('RESET ALL PROGRESS?', 'This permanently erases your stars, orbs, level progress, icons, settings and all custom levels. This cannot be undone.', 'YES, ERASE', () => { Storage.reset(); AudioEngine.syncVolume(); UI.syncSettingsUI(); UI.renderLevelCard(); toast('PROGRESS RESET', '#ff5f6d'); }));
 
-bind('btn-levels-back', () => UI.showScreen('MENU'));
+bind('btn-levels-back', () => UI.showScreen(UI.home || 'MENU'));
 bind('tab-official', () => { UI.lsTab = 'official'; UI.lsIndex = 0; UI.renderLevelCard(); });
 bind('tab-custom', () => { UI.lsTab = 'custom'; UI.lsIndex = 0; UI.renderLevelCard(); });
 bind('btn-ls-prev', () => { UI.lsIndex--; UI.renderLevelCard(); });
@@ -2795,7 +2804,7 @@ bind('btn-ls-edit-custom', () => {
   UI.showScreen('EDITOR');
 });
 bind('btn-ls-del-custom', () => {
-  if (UI.lsTab === 'online') { const o = Online.list[UI.lsIndex]; if (o) Confirm.ask('REMOVE ONLINE LEVEL?', '"' + o.name + '" will be removed for everyone.', 'REMOVE', () => Online.remove(o)); return; }
+  if (UI.lsTab === 'online') { const o = UI.curList()[UI.lsIndex]; if (o) Confirm.ask('REMOVE ONLINE LEVEL?', '"' + o.name + '" will be removed for everyone.', 'REMOVE', () => Online.remove(o)); return; }
   const l = Storage.data.customLevels[UI.lsIndex]; if (!l) return;
   Confirm.ask('DELETE LEVEL?', '"' + l.name + '" will be removed. Share it first if you want a backup.', 'DELETE', () => { Storage.data.customLevels.splice(UI.lsIndex, 1); Storage.save(); UI.lsIndex = 0; UI.renderLevelCard(); toast('LEVEL DELETED', '#ff5f6d'); });
 });
@@ -2814,11 +2823,12 @@ bind('btn-pause-practice', () => {
   UI.showScreen('PAUSE');
 });
 bind('btn-pause-hitboxes', () => { Storage.data.settings.showHitboxes = !Storage.data.settings.showHitboxes; Storage.save(); UI.showScreen('PAUSE'); });
-bind('btn-pause-menu', () => UI.showScreen(Game.fromEditor ? 'EDITOR' : 'LEVELS'));
+bind('btn-pause-menu', () => UI.showScreen(Game.fromEditor ? 'EDITOR' : /^(daily_|weekly_)/.test(Game.activeLevel.id) ? 'HUB' : 'LEVELS'));
 
 bind('btn-comp-replay', () => Game.startLevel(Game.activeLevel, Game.practiceMode, Game.fromEditor));
 bind('btn-comp-next', () => {
-  if (String(Game.activeLevel.id).startsWith('online_')) { UI.lsTab = 'online'; UI.showScreen('LEVELS'); return; }
+  if (/^(daily_|weekly_)/.test(Game.activeLevel.id)) { UI.showScreen('HUB'); return; }
+  if (String(Game.activeLevel.id).startsWith('online_')) { UI.lsTab = 'online'; UI.home = 'HUB'; UI.showScreen('LEVELS'); return; }
   if (Game.fromEditor) { UI.showScreen('EDITOR'); return; }
   const isCustom = Storage.data.customLevels.some(l => l.id === Game.activeLevel.id);
   const list = isCustom ? Storage.data.customLevels : OFFICIAL_LEVELS;
@@ -2827,12 +2837,12 @@ bind('btn-comp-next', () => {
   if (next && !isCustom && isLocked(next)) { toast(`NEXT LEVEL NEEDS ${coinsNeeded(next)} COINS`, '#fbbf24'); UI.lsTab = 'official'; UI.lsIndex = OFFICIAL_LEVELS.indexOf(next); UI.showScreen('LEVELS'); return; }
   if (next) Game.startLevel(next, false, false);
 });
-bind('btn-comp-menu', () => UI.showScreen(Game.fromEditor ? 'EDITOR' : 'LEVELS'));
+bind('btn-comp-menu', () => UI.showScreen(Game.fromEditor ? 'EDITOR' : /^(daily_|weekly_)/.test(Game.activeLevel.id) ? 'HUB' : 'LEVELS'));
 
-bind('btn-garage-close', () => UI.showScreen('MENU'));
+bind('btn-garage-close', () => UI.showScreen(UI.home || 'MENU'));
 bind('btn-garage-glow', () => { Storage.data.icon.glow = !Storage.data.icon.glow; Storage.save(); UI.renderGarage(); });
-bind('btn-settings-close', () => UI.showScreen('MENU'));
-bind('btn-stats-close', () => UI.showScreen('MENU'));
+bind('btn-settings-close', () => UI.showScreen(UI.home || 'MENU'));
+bind('btn-stats-close', () => UI.showScreen(UI.home || 'MENU'));
 
 document.getElementById('set-music-vol').addEventListener('input', e => {
   Storage.data.settings.musicVol = parseFloat(e.target.value); AudioEngine.syncVolume(); Storage.save();
@@ -2984,22 +2994,21 @@ const Online = {
   db: null, uid: null, list: [], loading: false, error: '',
   get sb() { return !!(SUPABASE.url && SUPABASE.key); },
   async init() {
-    if (this.sb) { this.db = true; try { const t = JSON.parse(localStorage.getItem('gp_sb') || 'null'); if (t) this.uid = t.uid; } catch (e) {} return; }
+    if (this.sb) { this.db = true; const t = Account.s; if (t) this.uid = t.uid; return; }
     try {
       if (!window.claude || !window.claude.use) return;
       this.db = await window.claude.use('db');
       const u = await window.claude.use('user'); this.uid = u ? await u.id() : null;
     } catch (e) { this.db = null; }
   },
-  // anonymous Supabase sign-in: no account needed, but each player gets a stable private id so they can remove their own levels
+  // publishing and removing need a signed-in account (see the ACCOUNT screen)
   async token() {
-    let t = null; try { t = JSON.parse(localStorage.getItem('gp_sb') || 'null'); } catch (e) {}
-    const now = Date.now() / 1000, H = { apikey: SUPABASE.key, 'Content-Type': 'application/json' };
-    const keep = j => { t = { access: j.access_token, refresh: j.refresh_token, exp: now + (j.expires_in || 3600) - 60, uid: j.user.id }; localStorage.setItem('gp_sb', JSON.stringify(t)); this.uid = t.uid; return t.access; };
-    if (t && t.exp > now) { this.uid = t.uid; return t.access; }
-    if (t && t.refresh) { const r = await fetch(SUPABASE.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: H, body: JSON.stringify({ refresh_token: t.refresh }) }); if (r.ok) return keep(await r.json()); }
-    const r = await fetch(SUPABASE.url + '/auth/v1/signup', { method: 'POST', headers: H, body: '{}' });
-    if (!r.ok) throw new Error('auth'); return keep(await r.json());
+    const t = Account.s; if (!t) throw new Error('login');
+    if (t.exp > Date.now() / 1000) { this.uid = t.uid; return t.access; }
+    const r = await fetch(SUPABASE.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh }) });
+    if (!r.ok) { Account.logout(); throw new Error('login'); }
+    const j = await r.json(); j.user = j.user || { id: t.uid, user_metadata: { username: t.name } };
+    return Account.keep(j).access;
   },
   pack(l) { return l.objects.map(o => [o.t, o.x, o.y, o.tall ? 1 : 0, o.ci === undefined ? '' : o.ci].join(':')).join(','); },
   unpack(s) {
@@ -3037,14 +3046,14 @@ const Online = {
       if (this.sb) {
         const tok = await this.token();
         const r = await fetch(SUPABASE.url + '/rest/v1/levels', { method: 'POST', headers: { apikey: SUPABASE.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ name: lvl.name, author: 'Player ' + String(this.uid || '0000').slice(-4), bpm: lvl.bpm, song: lvl.song, theme_key: lvl.themeKey, start_mode: lvl.startMode, start_speed: lvl.startSpeed, n: lvl.objects.length, data: this.pack(lvl) }) });
+          body: JSON.stringify({ name: lvl.name, author: (Account.s && Account.s.name) || 'Player', bpm: lvl.bpm, song: lvl.song, theme_key: lvl.themeKey, start_mode: lvl.startMode, start_speed: lvl.startSpeed, n: lvl.objects.length, data: this.pack(lvl) }) });
         if (!r.ok) { const m = await r.text(); let why = m; try { why = JSON.parse(m).message || m; } catch (x) {} console.error('publish failed', r.status, m); throw new Error(/limit/i.test(m) ? 'limit' : 'http ' + r.status + ': ' + why); }
       } else {
         const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         await this.db.collection('levels').doc(id).set({ name: lvl.name, author: 'Player ' + String(this.uid || '0000').slice(-4), uid: this.uid || '', bpm: lvl.bpm, song: lvl.song, themeKey: lvl.themeKey, startMode: lvl.startMode, startSpeed: lvl.startSpeed, n: lvl.objects.length, data: this.pack(lvl), at: Date.now() });
       }
       toast('PUBLISHED: ' + lvl.name, '#00ff88');
-    } catch (e) { console.error('publish', e); toast(e.message === 'limit' ? 'DAILY PUBLISH LIMIT REACHED' : 'PUBLISH FAILED: ' + String(e && e.message || e).slice(0, 110), '#ff5f6d'); }
+    } catch (e) { console.error('publish', e); if (e.message === 'login') { toast('SIGN IN TO PUBLISH', '#fbbf24'); UI.showScreen('ACCOUNT'); return; } toast(e.message === 'limit' ? 'DAILY PUBLISH LIMIT REACHED' : 'PUBLISH FAILED: ' + String(e && e.message || e).slice(0, 110), '#ff5f6d'); }
   },
   async remove(l) {
     try {
@@ -3054,11 +3063,188 @@ const Online = {
     } catch (e) { toast('COULD NOT REMOVE', '#ff5f6d'); }
   }
 };
+
+// ===== Hub, accounts, daily levels, quests, rankings =====
+document.head.insertAdjacentHTML('beforeend', `<style>
+.hub-tile{position:relative;clip-path:polygon(12% 0,88% 0,100% 12%,100% 88%,88% 100%,12% 100%,0 88%,0 12%);aspect-ratio:1/.92;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:0;color:#fff;cursor:pointer;background:linear-gradient(160deg,var(--tc),#0b0e1e 130%);transition:transform .1s,filter .1s}
+.hub-tile::before{content:'';position:absolute;inset:3px;clip-path:inherit;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(0,0,0,.4))}
+.hub-tile>*{position:relative}.hub-tile:hover{filter:brightness(1.2);transform:translateY(-3px)}.hub-tile:active{transform:scale(.96)}
+.hub-tile svg{width:38%;height:38%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+</style>`);
+document.body.insertAdjacentHTML('beforeend', `
+<div id="screen-hub" class="overlay-layer hidden bg-black/55 backdrop-blur-sm p-3"><div class="w-full max-w-3xl flex flex-col gap-3">
+  <div class="flex items-center justify-between"><button id="hub-back" class="gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs font-black gd-font">← MENU</button><div class="text-2xl font-black gd-font gd-outline-sm text-cyan-300">HUB</div><div id="hub-user" class="text-xs font-black gd-font text-amber-300"></div></div>
+  <div id="hub-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div></div></div>
+<div id="screen-quests" class="overlay-layer hidden bg-black/70 backdrop-blur-sm p-4"><div class="gd-panel w-full max-w-md p-5 flex flex-col gap-3">
+  <div class="flex items-center justify-between"><h2 class="text-2xl font-black gd-font gd-outline-sm text-yellow-300">DAILY QUESTS</h2><button id="qs-close" class="gd-btn gd-btn-red px-4 py-1.5 rounded-xl text-xs font-black gd-font">BACK</button></div>
+  <div id="qs-list" class="flex flex-col gap-2"></div><div class="text-[10px] text-gray-400">New quests every day. Rewards are mana orbs.</div></div></div>
+<div id="screen-ranks" class="overlay-layer hidden bg-black/70 backdrop-blur-sm p-4"><div class="gd-panel w-full max-w-md max-h-[90vh] p-5 flex flex-col gap-3">
+  <div class="flex items-center justify-between"><h2 class="text-2xl font-black gd-font gd-outline-sm text-yellow-300">RANKS</h2><button id="rk-close" class="gd-btn gd-btn-red px-4 py-1.5 rounded-xl text-xs font-black gd-font">BACK</button></div>
+  <div id="rk-list" class="flex flex-col gap-1.5 overflow-y-auto"></div></div></div>
+<div id="screen-account" class="overlay-layer hidden bg-black/75 backdrop-blur-sm p-4" style="z-index:45"><div class="gd-panel w-full max-w-sm p-5 flex flex-col gap-3">
+  <div class="flex items-center justify-between"><h2 class="text-2xl font-black gd-font gd-outline-sm text-cyan-300">ACCOUNT</h2><button id="acc-close" class="gd-btn gd-btn-red px-4 py-1.5 rounded-xl text-xs font-black gd-font">BACK</button></div>
+  <div id="acc-off" class="flex flex-col gap-2">
+    <input id="acc-email" type="email" placeholder="email" autocomplete="email" class="bg-black/60 border-2 border-white/40 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-cyan-400" />
+    <input id="acc-pass" type="password" placeholder="password (6+ characters)" autocomplete="current-password" class="bg-black/60 border-2 border-white/40 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-cyan-400" />
+    <input id="acc-name" type="text" maxlength="16" placeholder="username (new accounts only)" class="bg-black/60 border-2 border-white/40 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-cyan-400" />
+    <div class="grid grid-cols-2 gap-2 mt-1"><button id="acc-login" class="gd-btn gd-btn-green py-2.5 rounded-xl text-xs font-black gd-font">SIGN IN</button><button id="acc-signup" class="gd-btn gd-btn-blue py-2.5 rounded-xl text-xs font-black gd-font">CREATE</button></div></div>
+  <div id="acc-on" class="hidden flex flex-col gap-2"><div class="text-center"><div class="text-[10px] text-gray-400 font-bold">SIGNED IN AS</div><div id="acc-who" class="text-2xl font-black gd-font text-amber-300"></div></div>
+    <div class="grid grid-cols-2 gap-2"><button id="acc-up" class="gd-btn gd-btn-blue py-2 rounded-xl text-[11px] font-black gd-font">⇧ UPLOAD SAVE</button><button id="acc-down" class="gd-btn gd-btn-amber py-2 rounded-xl text-[11px] font-black gd-font">⇩ LOAD SAVE</button></div>
+    <button id="acc-logout" class="gd-btn gd-btn-red py-2 rounded-xl text-xs font-black gd-font">SIGN OUT</button></div>
+  <div id="acc-msg" class="text-xs font-bold text-center text-gray-300 min-h-[1rem]"></div></div></div>`);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = id => document.getElementById(id);
+
+const Account = {
+  get s() { try { const t = JSON.parse(localStorage.getItem('gp_sb') || 'null'); return t && t.acct ? t : null; } catch (e) { return null; } },
+  msg(t, bad) { const m = $('acc-msg'); m.textContent = t; m.style.color = bad ? '#ff8a96' : '#9be8ff'; },
+  async auth(path, body) {
+    const r = await fetch(SUPABASE.url + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'http ' + r.status);
+    return j;
+  },
+  keep(j) {
+    const t = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() / 1000 + (j.expires_in || 3600) - 60, uid: j.user.id, acct: true, name: (j.user.user_metadata && j.user.user_metadata.username) || '' };
+    localStorage.setItem('gp_sb', JSON.stringify(t)); Online.uid = t.uid; return t;
+  },
+  logout() { localStorage.removeItem('gp_sb'); Online.uid = null; },
+  render() {
+    const t = this.s, on = Online.sb;
+    $('acc-off').classList.toggle('hidden', !!t || !on); $('acc-on').classList.toggle('hidden', !t);
+    $('acc-who').textContent = t ? (t.name || 'Player') : '';
+    this.msg(on ? '' : 'Accounts need the Supabase version of the game.', !on);
+  },
+  async login() {
+    const e = $('acc-email').value.trim(), p = $('acc-pass').value;
+    if (!e || !p) return this.msg('Enter your email and password.', true);
+    try { this.keep(await this.auth('token?grant_type=password', { email: e, password: p })); this.msg('Welcome back!'); this.pushStats(true); this.render(); }
+    catch (x) { this.msg(/invalid/i.test(x.message) ? 'Wrong email or password (or the email is not confirmed yet).' : x.message, true); }
+  },
+  async signup() {
+    const e = $('acc-email').value.trim(), p = $('acc-pass').value, n = $('acc-name').value.trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return this.msg('Username: 3 to 16 letters, numbers or underscores.', true);
+    if (!/^\S+@\S+\.\S+$/.test(e)) return this.msg('Enter a valid email.', true);
+    if (p.length < 6) return this.msg('Password needs 6 or more characters.', true);
+    try {
+      const j = await this.auth('signup', { email: e, password: p, data: { username: n } });
+      if (!j.access_token) { this.msg('Check your email to confirm your account, then sign in.'); return; }
+      this.keep(j); this.msg('Account created!'); this.pushStats(true); this.render();
+    } catch (x) { this.msg(/database error|duplicate|unique/i.test(x.message) ? 'That username is taken.' : x.message, true); }
+  },
+  async req(path, opt = {}) {
+    const tok = await Online.token();
+    return fetch(SUPABASE.url + '/rest/v1/' + path, Object.assign({}, opt, { headers: Object.assign({ apikey: SUPABASE.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, opt.headers || {}) }));
+  },
+  pushStats(now) {
+    if (!Online.sb || !this.s) return;
+    clearTimeout(this._t);
+    this._t = setTimeout(async () => {
+      try { const st = Storage.data.stats; await this.req('profiles?id=eq.' + this.s.uid, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ stars: st.stars, orbs: st.orbs, completed: st.completed, coins: coinsOwned() }) }); } catch (e) {}
+    }, now ? 0 : 800);
+  },
+  async upload() {
+    try { const r = await this.req('saves?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: this.s.uid, data: Storage.data }) }); this.msg(r.ok ? 'Save uploaded to your account.' : 'Upload failed (http ' + r.status + ').', !r.ok); }
+    catch (e) { this.msg('Upload failed. Sign in again.', true); }
+  },
+  async download() {
+    try {
+      const r = await this.req('saves?select=data&user_id=eq.' + this.s.uid); const rows = r.ok ? await r.json() : [];
+      if (!rows.length) return this.msg('No cloud save yet. Upload one first.', true);
+      Confirm.ask('REPLACE LOCAL SAVE?', 'Your progress, icons, settings and custom levels on this device will be replaced by your cloud save.', 'LOAD', () => {
+        localStorage.setItem(Storage.key, JSON.stringify(rows[0].data)); Storage.load(); AudioEngine.syncVolume(); this.msg('Cloud save loaded.'); this.pushStats(true);
+      });
+    } catch (e) { this.msg('Could not load. Sign in again.', true); }
+  }
+};
+const Ranks = {
+  async load() {
+    const el = $('rk-list'); el.innerHTML = '<div class="text-xs text-gray-300 text-center py-4">LOADING...</div>';
+    if (!Online.sb) { el.innerHTML = '<div class="text-xs text-gray-300 text-center py-4">Rankings need the Supabase version of the game.</div>'; return; }
+    try {
+      const r = await fetch(SUPABASE.url + '/rest/v1/profiles?select=username,stars,completed&order=stars.desc&limit=50', { headers: { apikey: SUPABASE.key } });
+      if (!r.ok) throw 0; const rows = await r.json(), me = Account.s && Account.s.name;
+      el.innerHTML = rows.length ? rows.map((p, i) => `<div class="flex items-center gap-3 bg-black/45 border ${p.username === me ? 'border-amber-300' : 'border-white/20'} rounded-xl px-3 py-1.5 text-sm font-black"><span class="w-7 text-gray-400">${i + 1}</span><span class="flex-1 truncate ${p.username === me ? 'text-amber-300' : ''}">${esc(p.username)}</span><span class="text-yellow-300">${p.stars} ★</span></div>`).join('') : '<div class="text-xs text-gray-300 text-center py-4">No players yet. Create an account and clear a level!</div>';
+    } catch (e) { el.innerHTML = '<div class="text-xs text-red-300 text-center py-4">Could not load rankings. Run supabase_accounts.sql first.</div>'; }
+  }
+};
+const Quests = {
+  ensure() {
+    const d = new Date(), key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), q = Storage.data.quests;
+    if (q && q.day === key) return q;
+    const st = Storage.data.stats, r = LevelGen.mkRng(key * 13 + 7);
+    const T = [{ t: 'jumps', l: 'Make {n} jumps', g: [80, 300] }, { t: 'attempts', l: 'Play {n} attempts', g: [8, 25] }, { t: 'completed', l: 'Beat {n} level', g: [1, 2] }, { t: 'stars', l: 'Earn {n} stars', g: [3, 10] }];
+    for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
+    Storage.data.quests = { day: key, list: T.slice(0, 3).map(x => { const g = Math.round(x.g[0] + r() * (x.g[1] - x.g[0])); return { t: x.t, lbl: x.l.replace('{n}', g), goal: g, base: st[x.t] || 0, reward: Math.round(100 + r() * 200), claimed: false }; }) };
+    Storage.save(); return Storage.data.quests;
+  },
+  render() {
+    const q = this.ensure(), st = Storage.data.stats;
+    $('qs-list').innerHTML = q.list.map((x, i) => {
+      const pr = Math.max(0, Math.min(x.goal, (st[x.t] || 0) - x.base)), done = pr >= x.goal;
+      return `<div class="bg-black/45 border border-white/25 rounded-xl p-3"><div class="flex items-center justify-between text-sm font-black"><span>${esc(x.lbl)}</span><span class="text-cyan-300">+${x.reward} ●</span></div><div class="gd-prog my-2"><div class="gd-prog-fill-normal" style="width:${pr / x.goal * 100}%"></div></div><div class="flex items-center justify-between text-[11px] font-bold text-gray-300"><span>${pr} / ${x.goal}</span><button data-q="${i}" class="qs-claim gd-btn ${x.claimed ? 'gd-btn-dark' : done ? 'gd-btn-green' : 'gd-btn-dark'} px-3 py-1 rounded-lg text-[11px] font-black" ${done && !x.claimed ? '' : 'disabled'}>${x.claimed ? 'CLAIMED' : 'CLAIM'}</button></div></div>`;
+    }).join('');
+    document.querySelectorAll('.qs-claim').forEach(b => b.onclick = () => { const x = q.list[+b.dataset.q]; if (x.claimed) return; x.claimed = true; st.orbs += x.reward; Storage.save(); AudioEngine.sfx('coin'); toast('+' + x.reward + ' ORBS', '#00e5ff'); this.render(); Account.pushStats(); });
+  }
+};
+// daily and weekly levels are generated from the date, so everyone gets the same one
+const Seeded = {
+  make(kind) {
+    const d = new Date(), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    const key = kind === 'daily' ? day : Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 604800000);
+    const r = LevelGen.mkRng(key * 7919 + (kind === 'daily' ? 1 : 2)), dly = kind === 'daily';
+    const hard = dly ? 0.3 + r() * 0.25 : 0.65 + r() * 0.2;
+    const pool = [['ship', 5], ['ball', 0], ['wave', 5], ['ufo', 6], ['spider', 0], ['swing', 5]];
+    const secs = [C(80 + Math.floor(r() * 30), hard)];
+    for (let i = 0; i < (dly ? 2 : 3); i++) {
+      const [m, ch] = pool.splice(Math.floor(r() * pool.length), 1)[0];
+      secs.push(ch ? { mode: m, len: 80, ch, hard: hard * 0.9 } : { mode: m, len: 80, hard: hard * 0.9 });
+      secs.push(C(i === (dly ? 1 : 2) ? 100 : 80, hard));
+    }
+    const l = LV((dly ? 'daily_' : 'weekly_') + key, dly ? 'Daily Pulse' : 'Weekly Pulse', dly ? 'HARD' : 'DEMON', dly ? '#fbbf24' : '#ff4fd8', dly ? 5 : 9, 130 + Math.floor(r() * 45), Math.floor(r() * THEMES.length), { seed: key * 31 + (dly ? 3 : 5), speed0: dly ? 1 : 2, sections: secs });
+    l.song = Math.floor(r() * SONGS.length); snapSlabs(l.objects);
+    l.objects.forEach(o => { if (isPortalType(o.t)) { o.tall = true; o.y = 0; } });
+    return l;
+  }
+};
+const Hub = {
+  tiles: [
+    ['CREATE', '#f59e0b', '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', () => { Editor.newLevel(); UI.showScreen('EDITOR'); }],
+    ['MY LEVELS', '#3b82f6', '<path d="M3 7h7l2 2h9v10H3z"/>', () => { UI.lsTab = 'custom'; UI.lsIndex = 0; UI.showScreen('LEVELS'); }],
+    ['ONLINE', '#06b6d4', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', () => { UI.showScreen('LEVELS'); Online.refresh(); }],
+    ['SEARCH', '#8b5cf6', '<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>', () => { UI.showScreen('LEVELS'); Online.refresh().then(() => $('ls-search').focus()); }],
+    ['DAILY', '#eab308', '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', () => Game.startLevel(Seeded.make('daily'), false, false)],
+    ['WEEKLY', '#ec4899', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', () => Game.startLevel(Seeded.make('weekly'), false, false)],
+    ['QUESTS', '#22c55e', '<path d="M5 4h14v16H5z"/><path d="M8 9l2 2 4-4M8 15h8"/>', () => UI.showScreen('QUESTS')],
+    ['RANKS', '#f97316', '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 14v4M8 20h8"/>', () => UI.showScreen('RANKS')],
+    ['ICONS', '#14b8a6', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10v2M15 10v2M9 16h6"/>', () => UI.showScreen('GARAGE')],
+    ['STATS', '#a855f7', '<path d="M5 20V12M12 20V5M19 20v-6"/>', () => UI.showScreen('STATS')],
+    ['ACCOUNT', '#ef4444', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', () => UI.showScreen('ACCOUNT')],
+    ['SETTINGS', '#64748b', '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.5"/><circle cx="15" cy="16" r="2.5"/>', () => UI.showScreen('SETTINGS')]
+  ],
+  render() {
+    UI.home = 'HUB'; const t = Account.s; $('hub-user').textContent = t ? t.name : 'GUEST';
+    const g = $('hub-grid'); g.innerHTML = '';
+    this.tiles.forEach(([n, c, svg, act]) => {
+      const b = document.createElement('button'); b.className = 'hub-tile'; b.style.setProperty('--tc', c);
+      b.innerHTML = `<svg viewBox="0 0 24 24">${svg}</svg><span class="gd-font text-[11px] sm:text-xs font-black gd-outline-sm">${n}</span>`;
+      b.onclick = () => { AudioEngine.unlock(); UI.home = 'HUB'; act(); };
+      g.appendChild(b);
+    });
+  }
+};
+bind('btn-open-hub', () => UI.showScreen('HUB'));
+bind('hub-back', () => UI.showScreen('MENU'));
+bind('qs-close', () => UI.showScreen('HUB')); bind('rk-close', () => UI.showScreen('HUB')); bind('acc-close', () => UI.showScreen('HUB'));
+bind('acc-login', () => Account.login()); bind('acc-signup', () => Account.signup());
+bind('acc-up', () => Account.upload()); bind('acc-down', () => Account.download());
+bind('acc-logout', () => { Account.logout(); Account.render(); toast('SIGNED OUT', '#facc15'); });
+$('ls-search').addEventListener('input', e => { UI.q = e.target.value.trim().toLowerCase(); UI.lsIndex = 0; UI.renderLevelCard(); });
 bind('tab-online', () => Online.refresh());
 bind('btn-ls-publish', () => { const l = Storage.data.customLevels[UI.lsIndex]; if (l) Online.publish(l); });
 bind('ed-btn-publish', () => Online.publish(Editor.buildLevelObject()));
 bind('btn-ls-saveon', () => {
-  const l = Online.list[UI.lsIndex]; if (!l) return;
+  const l = UI.curList()[UI.lsIndex]; if (!l) return;
   const c = JSON.parse(JSON.stringify(l)); c.id = 'custom_' + Date.now(); c.diff = 'CUSTOM'; delete c.docId; delete c.uid;
   Storage.data.customLevels.push(c); Storage.save(); toast('SAVED TO CUSTOM LEVELS', '#00ff88');
 });
@@ -3124,11 +3310,13 @@ window.addEventListener('keydown', e => {
     else if (e.code === K.cpDel) Game.removeCheckpoint();
   } else if (Game.screen === 'PAUSE') {
     if (e.code === K.pause || e.code === 'KeyP') UI.showScreen('PLAY');
+  } else if (Game.screen === 'HUB') {
+    if (e.code === 'Escape') UI.showScreen('MENU');
   } else if (Game.screen === 'LEVELS') {
     if (e.code === 'ArrowLeft') { UI.lsIndex--; UI.renderLevelCard(); }
     else if (e.code === 'ArrowRight') { UI.lsIndex++; UI.renderLevelCard(); }
     else if (e.code === 'Enter' || e.code === 'Space') document.getElementById('btn-ls-play').click();
-    else if (e.code === 'Escape') UI.showScreen('MENU');
+    else if (e.code === 'Escape') UI.showScreen(UI.home || 'MENU');
   } else if (Game.screen === 'EDITOR') {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && (e.code === 'KeyZ' || e.code === 'KeyY')) { e.preventDefault(); document.getElementById(e.code === 'KeyY' || e.shiftKey ? 'ed-btn-redo' : 'ed-btn-undo').click(); return; }
