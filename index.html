@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#070914">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>GEOMETRY PULSE</title>
 <meta name="claude:search" content="Geometry Pulse is a Geometry Dash style rhythm platformer. Play 22 official levels including locked demons like Bloodbath, build levels in an editor with zoom, and publish them online to play levels from other people. Neon look, synthesised music.">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -11,11 +15,22 @@
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+    margin: 0; padding: 0; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%;
     background: #070914; font-family: 'Inter', sans-serif; color: #fff;
     touch-action: none;
   }
   input, textarea, select { user-select: text; -webkit-user-select: text; }
+  .overflow-y-auto { touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  #ed-palette { touch-action: pan-x; -webkit-overflow-scrolling: touch; }
+  .gd-panel { max-height: 96vh; max-height: 96dvh; overflow-y: auto; touch-action: pan-y; }
+  #screen-levels > div { max-height: 100dvh; overflow-y: auto; touch-action: pan-y; }
+  #hub-grid { max-height: 78dvh; overflow-y: auto; touch-action: pan-y; }
+  button, select { touch-action: manipulation; }
+  @media (max-height: 480px) {
+    #ed-hint { display: none; }
+    .hub-tile { aspect-ratio: auto !important; height: 21dvh; }
+    #hub-grid { gap: 8px; }
+  }
   canvas { display: block; width: 100%; height: 100%; }
   .gd-font { font-family: 'Orbitron', 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
   .gd-outline { -webkit-text-stroke: 2.5px #000; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0,0,0,0.85), 0 0 24px rgba(0,255,220,0.45); }
@@ -123,17 +138,17 @@
           <path d="M16 10L54 32L16 54V10Z" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
         </svg>
       </button>
-      <button id="btn-open-editor" title="Level Editor" class="gd-btn gd-btn-amber w-20 h-20 sm:w-28 sm:h-28 rounded-3xl flex-col gap-1">
+      <button id="btn-open-hub" title="Hub" class="gd-btn gd-btn-amber w-20 h-20 sm:w-28 sm:h-28 rounded-3xl flex-col gap-1">
         <svg class="w-9 h-9 sm:w-12 sm:h-12 drop-shadow" viewBox="0 0 48 48" fill="none">
-          <path d="M14 34L32 16M29 11L37 19L33 23L25 15L29 11Z" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="8" y="32" width="12" height="8" rx="2" transform="rotate(-45 8 32)" fill="#ffe047" stroke="#000" stroke-width="2.5"/>
-          <path d="M28 28L38 38" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+          <rect x="7" y="7" width="15" height="15" rx="3" fill="#fff" stroke="#000" stroke-width="3"/>
+          <rect x="26" y="7" width="15" height="15" rx="3" fill="#ffe047" stroke="#000" stroke-width="3"/>
+          <rect x="7" y="26" width="15" height="15" rx="3" fill="#ffe047" stroke="#000" stroke-width="3"/>
+          <rect x="26" y="26" width="15" height="15" rx="3" fill="#fff" stroke="#000" stroke-width="3"/>
         </svg>
-        <span class="text-[10px] sm:text-xs font-black gd-font">CREATE</span>
+        <span class="text-[10px] sm:text-xs font-black gd-font">HUB</span>
       </button>
     </div>
     <div class="flex items-center justify-center gap-3 sm:gap-5 pointer-events-auto mb-2">
-      <button id="btn-open-hub" class="gd-btn gd-btn-green px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black gd-font gap-2"><span>▦</span><span>HUB</span></button>
       <button id="btn-open-stats" class="gd-btn gd-btn-purple px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black gd-font gap-2">
         <span>🏆</span><span class="hidden sm:inline">STATS</span>
       </button>
@@ -152,8 +167,8 @@
       <button id="btn-levels-back" class="gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">← MENU</button>
       <div class="flex gap-2">
         <button id="tab-official" class="gd-btn gd-btn-blue px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">OFFICIAL</button>
-        <button id="tab-online" class="gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">ONLINE</button>
-        <button id="tab-custom" class="gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">CUSTOM</button>
+        <button id="tab-online" class="hidden gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">ONLINE</button>
+        <button id="tab-custom" class="hidden gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">CUSTOM</button>
         <button id="btn-ls-import" class="gd-btn gd-btn-amber px-3 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">⇩ IMPORT</button>
       </div>
       <div class="flex items-center gap-2 bg-black/60 px-3 py-1.5 rounded-xl border-2 border-white/50 text-xs font-black">
@@ -343,6 +358,8 @@
         <button id="ed-tool-move" title="Select and drag objects. Shift+click adds to the selection, drag on empty space for a box." class="ed-item gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">MOVE</button>
         <button id="ed-tool-erase" class="ed-item gd-btn gd-btn-red px-2.5 py-1 rounded-lg text-[11px] font-black">ERASE</button>
         <button id="ed-tool-pan" class="ed-item gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">PAN</button>
+        <select class="ed-rot-amt bg-black/60 border-2 border-white/40 rounded-lg px-1.5 py-1 text-[11px] font-black text-amber-300" title="How far to rotate each time"><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select>
+        <button id="ed-btn-rot" title="Rotate the selection by the chosen amount, or turn the brush for new spikes (R)" class="gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">ROT 0°</button>
         <button id="ed-btn-paste" title="Paste (Ctrl+V)" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">PASTE</button>
         <button id="ed-btn-undo" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">UNDO</button>
         <button id="ed-btn-redo" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">REDO</button>
@@ -359,6 +376,10 @@
       <button id="ed-nudge-r" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">▶</button>
       <button id="ed-nudge-u" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">▲</button>
       <button id="ed-nudge-d" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">▼</button>
+      <select class="ed-rot-amt bg-black/60 border-2 border-white/40 rounded-lg px-1.5 py-1 text-[11px] font-black text-amber-300" title="How far to rotate each time"><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select>
+      <button id="ed-sel-rot" title="Rotate by the chosen amount (R)" class="gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">⟳ ROTATE</button>
+      <button id="ed-sel-fh" title="Flip left/right (F)" class="gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">⇋ FLIP H</button>
+      <button id="ed-sel-fv" title="Flip up/down (G)" class="gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">⇅ FLIP V</button>
       <button id="ed-sel-copy" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">COPY</button>
       <button id="ed-sel-dup" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">DUPLICATE</button>
       <button id="ed-sel-del" class="gd-btn gd-btn-red px-2.5 py-1 rounded-lg text-[11px] font-black">DELETE</button>
@@ -366,7 +387,7 @@
     </div>
     <div id="ed-palette" class="flex gap-1.5 overflow-x-auto pb-1"></div>
     <div id="ed-stats" class="text-[10px] font-black text-cyan-300 gd-font"></div>
-    <div class="text-[10px] text-gray-300 leading-tight">Ctrl+Z/Y undo, Ctrl+A all, Ctrl+C/V copy/paste, B build, V move, E erase, H pan, -/= zoom. Your work is auto-saved as a draft. Pads activate on touch. Orbs need a click or tap. Portals are sized gates: touch the gate to use it, and place it on the row you want. With TALL GATES on, gates run floor to ceiling and cannot be missed. The yellow <b class="text-yellow-300">Swing Portal</b> changes your mode, while the small yellow <b class="text-yellow-300">Yellow Orb</b> gives a jump.</div>
+    <div id="ed-hint" class="text-[10px] text-gray-300 leading-tight">Ctrl+Z/Y undo, Ctrl+A all, Ctrl+C/V copy/paste, R rotate, F/G flip, B build, V move, E erase, H pan, -/= zoom. Your work is auto-saved as a draft. Pads activate on touch. Orbs need a click or tap. Portals are sized gates: touch the gate to use it, and place it on the row you want. With TALL GATES on, gates run floor to ceiling and cannot be missed. The yellow <b class="text-yellow-300">Swing Portal</b> changes your mode, while the small yellow <b class="text-yellow-300">Yellow Orb</b> gives a jump.</div>
   </div>
 </div>
 
@@ -405,6 +426,12 @@
 <script>
 (() => {
 "use strict";
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.min(typeof r === 'number' ? r : (r && r[0]) || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+}
 
 const BLOCK = 48;
 const CEILING_ROWS = 10;
@@ -456,6 +483,12 @@ const MODE_COLORS = {
 // Mode, size and mirror gates are 1 x 3. Gravity gates are 1 x 2.
 // Speed gates are 2 x 2.3. The gate is also the hitbox.
 // A gate with tall:true spans floor to ceiling, so it can never be missed.
+// Rotate a rectangle given in cell coordinates (y up, 0..BLOCK) by r quarter turns clockwise about the cell centre.
+function rotRect(r, x, y, w, h) {
+  const c = BLOCK / 2; let x0 = x - c, y0 = y - c, x1 = x0 + w, y1 = y0 + h;
+  for (let i = 0; i < ((r | 0) & 3); i++) { const a = y0, b = y1, d = -x1, e = -x0; x0 = Math.min(a, b); x1 = Math.max(a, b); y0 = Math.min(d, e); y1 = Math.max(d, e); }
+  return { x: x0 + c, y: y0 + c, w: x1 - x0, h: y1 - y0 };
+}
 function isPortalType(t) { return /^(portal_|grav_|size_|speed_|mirror_)/.test(t); }
 function portalSpec(t, tall) {
   const w = t.startsWith('speed_') ? 2 : 1;
@@ -958,6 +991,7 @@ const Game = {
 
   startLevel(lvl, isPractice = false, fromEditor = false) {
     AudioEngine.unlock();
+    if (viewH > viewW * 1.15) toast('TURN YOUR DEVICE SIDEWAYS FOR A BETTER VIEW', '#fbbf24');
     snapSlabs(lvl.objects);
     this.activeLevel = lvl;
     this.fromEditor = fromEditor;
@@ -1470,11 +1504,15 @@ const Game = {
         const hw = BLOCK * 0.24, hh = BLOCK * 0.50;
         const hx = ox + (BLOCK - hw) / 2;
         const hy = o.t === 'spike' ? oy + BLOCK * 0.08 : oy + BLOCK * 0.42;
-        if (overlap(hit, { x: hx, y: hy, w: hw, h: hh })) { this.killPlayer(); return; }
+        let hb = { x: hx, y: hy, w: hw, h: hh };
+        if (o.r) { const b = rotRect(o.r, (BLOCK - hw) / 2, BLOCK * 0.08, hw, hh); hb = { x: ox + b.x, y: oy + b.y, w: b.w, h: b.h }; }
+        if (overlap(hit, hb)) { this.killPlayer(); return; }
       }
       else if (o.t === 'spike_sm') {
         const hw = BLOCK * 0.22, hh = BLOCK * 0.28;
-        if (overlap(hit, { x: ox + (BLOCK - hw) / 2, y: oy + BLOCK * 0.04, w: hw, h: hh })) { this.killPlayer(); return; }
+        let hb = { x: ox + (BLOCK - hw) / 2, y: oy + BLOCK * 0.04, w: hw, h: hh };
+        if (o.r) { const b = rotRect(o.r, (BLOCK - hw) / 2, BLOCK * 0.04, hw, hh); hb = { x: ox + b.x, y: oy + b.y, w: b.w, h: b.h }; }
+        if (overlap(hit, hb)) { this.killPlayer(); return; }
       }
       else if (o.t === 'saw' || o.t === 'saw_sm') {
         const rad = (o.t === 'saw' ? BLOCK * 0.85 : BLOCK * 0.52) * 0.7;
@@ -1759,6 +1797,7 @@ function renderObject(o, worldToScreenX, worldToScreenY, sc, time) {
     ctx.strokeRect(sx, sySlab, bs, bs*0.5);
   } else if (o.t === 'spike' || o.t === 'spike_down') {
     ctx.save();
+    if (o.r) { ctx.translate(sx + bs / 2, sy + bs / 2); ctx.rotate(o.r * Math.PI / 2); ctx.translate(-(sx + bs / 2), -(sy + bs / 2)); }
     const sg = ctx.createLinearGradient(0, sy, 0, sy + bs);
     sg.addColorStop(o.t === 'spike' ? 0 : 1, '#000'); sg.addColorStop(o.t === 'spike' ? 1 : 0, '#333a4d');
     ctx.fillStyle = sg;
@@ -1777,8 +1816,11 @@ function renderObject(o, worldToScreenX, worldToScreenY, sc, time) {
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   } else if (o.t === 'spike_sm') {
+    ctx.save();
+    if (o.r) { ctx.translate(sx + bs / 2, sy + bs / 2); ctx.rotate(o.r * Math.PI / 2); ctx.translate(-(sx + bs / 2), -(sy + bs / 2)); }
     ctx.fillStyle = '#111827'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, 2 * sc);
     ctx.beginPath(); ctx.moveTo(sx + bs*0.5, sy + bs*0.5); ctx.lineTo(sx + bs*0.9, sy + bs); ctx.lineTo(sx + bs*0.1, sy + bs); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
   } else if (o.t === 'saw' || o.t === 'saw_sm') {
     const cx = sx + bs/2, cy = sy + bs/2;
     const rad = bs * (o.t === 'saw' ? 0.82 : 0.5);
@@ -1807,8 +1849,12 @@ function renderObject(o, worldToScreenX, worldToScreenY, sc, time) {
     grad.addColorStop(0, 'rgba(0,255,136,0.15)');
     grad.addColorStop(0.5, 'rgba(0,255,220,0.85)');
     grad.addColorStop(1, 'rgba(0,255,136,0.15)');
+    const fTop = Math.min(0, worldToScreenY(CEILING_ROWS * BLOCK)), fBot = worldToScreenY(0);
     ctx.fillStyle = grad;
-    ctx.fillRect(sx, worldToScreenY(CEILING_ROWS * BLOCK), bs*0.8, CEILING_ROWS * bs);
+    ctx.fillRect(sx, fTop, bs*0.8, fBot - fTop);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    const ck = Math.max(6, bs * 0.2);
+    for (let yy = fTop, k = 0; yy < fBot; yy += ck, k++) ctx.fillRect(sx + (k % 2 ? bs * 0.4 : bs * 0.2), yy, bs * 0.2, Math.min(ck, fBot - yy));
   } else if (o.t.startsWith('pad_')) {
     const colors = { pad_y:'#ffe600', pad_p:'#ff66d9', pad_r:'#ff3344', pad_b:'#00d4ff', pad_v:'#b044ff' };
     const pc = colors[o.t] || '#ffe600', cx = sx + bs/2, by = sy + bs * 0.97;
@@ -1979,10 +2025,14 @@ function renderHitboxes(worldToScreenX, worldToScreenY, sc) {
     } else if (o.t === 'spike' || o.t === 'spike_down') {
       const hw = bs * 0.24, hh = bs * 0.50;
       const hy = worldToScreenY(o.t === 'spike' ? oy + BLOCK * 0.58 : oy + BLOCK * 0.92);
-      ctx.strokeStyle = '#ff2244'; ctx.strokeRect(sx + (bs - hw) / 2, hy, hw, hh);
+      ctx.strokeStyle = '#ff2244';
+      if (o.r) { const b = rotRect(o.r, (BLOCK - BLOCK * 0.24) / 2, BLOCK * 0.08, BLOCK * 0.24, BLOCK * 0.5); ctx.strokeRect(worldToScreenX(ox + b.x), worldToScreenY(oy + b.y + b.h), b.w * sc, b.h * sc); }
+      else ctx.strokeRect(sx + (bs - hw) / 2, hy, hw, hh);
     } else if (o.t === 'spike_sm') {
       const hw = bs * 0.22, hh = bs * 0.28;
-      ctx.strokeStyle = '#ff2244'; ctx.strokeRect(sx + (bs - hw) / 2, worldToScreenY(oy + BLOCK * 0.32), hw, hh);
+      ctx.strokeStyle = '#ff2244';
+      if (o.r) { const b = rotRect(o.r, (BLOCK - BLOCK * 0.22) / 2, BLOCK * 0.04, BLOCK * 0.22, BLOCK * 0.28); ctx.strokeRect(worldToScreenX(ox + b.x), worldToScreenY(oy + b.y + b.h), b.w * sc, b.h * sc); }
+      else ctx.strokeRect(sx + (bs - hw) / 2, worldToScreenY(oy + BLOCK * 0.32), hw, hh);
     } else if (o.t === 'saw' || o.t === 'saw_sm') {
       const r = bs * (o.t === 'saw' ? 0.85 : 0.52) * 0.7;
       ctx.strokeStyle = '#ff2244'; ctx.beginPath(); ctx.arc(sx + bs / 2, worldToScreenY(oy + BLOCK / 2), r, 0, Math.PI * 2); ctx.stroke();
@@ -1997,7 +2047,7 @@ function renderHitboxes(worldToScreenX, worldToScreenY, sc) {
       ctx.strokeStyle = '#00e5ff';
       ctx.strokeRect(worldToScreenX(pb.x), worldToScreenY(pb.y + pb.h), pb.w * sc, pb.h * sc);
     } else if (o.t === 'finish') {
-      ctx.strokeStyle = '#00ff88'; ctx.strokeRect(sx, worldToScreenY(CEILING_ROWS * BLOCK), bs, CEILING_ROWS * bs);
+      ctx.strokeStyle = '#00ff88'; ctx.strokeRect(sx, Math.min(0, worldToScreenY(CEILING_ROWS * BLOCK)), bs, worldToScreenY(0) - Math.min(0, worldToScreenY(CEILING_ROWS * BLOCK)));
     }
   }
   const sz = Game.pSize(), psx = worldToScreenX(Game.p.x), psy = worldToScreenY(Game.p.y + sz);
@@ -2239,6 +2289,46 @@ const Editor = {
     let mx = 20; this.objects.forEach(o => { mx = Math.max(mx, o.x + 2); });
     this.zoom = Math.max(0.1, Math.min(1, viewW / (BLOCK * Math.min(viewH / (BLOCK * 12.6), 1) * (mx + 8)))); this.camX = -2;
   },
+  brushR: 0,
+  effR(o) { return ((o.t === 'spike_down' ? 2 : 0) + (o.r | 0)) & 3; },
+  rotatable(o) { return o.t === 'spike' || o.t === 'spike_down' || o.t === 'spike_sm'; },
+  movable(o) { return !(o.tall || o.t === 'finish' || o.t === 'slab' || this.isTrigger(o.t) || o.y !== Math.floor(o.y)); },
+  setR(o, nr) {
+    nr &= 3;
+    if (o.t === 'spike' || o.t === 'spike_down') { if (nr === 2) { o.t = 'spike_down'; delete o.r; } else { o.t = 'spike'; if (nr) o.r = nr; else delete o.r; } }
+    else if (o.t === 'spike_sm') { if (nr) o.r = nr; else delete o.r; }
+  },
+  rotAmt: 1,
+  // rotate or flip the selection as a group: 'rot' = clockwise by rotAmt quarter turns (90/180/270), 'fh' = flip left/right, 'fv' = flip up/down
+  transform(kind) {
+    const n = this.rotAmt & 3 || 1;
+    if (!this.sel.length) {
+      if (kind === 'rot') { this.brushR = (this.brushR + n) & 3; this.syncRot(); toast('BRUSH ROTATION ' + this.brushR * 90 + '°', '#00e5ff'); }
+      return;
+    }
+    const mv = this.sel.filter(o => this.movable(o));
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    mv.forEach(o => { minX = Math.min(minX, o.x); maxX = Math.max(maxX, o.x); minY = Math.min(minY, o.y); maxY = Math.max(maxY, o.y); });
+    const w = maxX - minX + 1, h = maxY - minY + 1;
+    if (kind === 'rot' && mv.length && (n & 1) && minY + w - 1 > CEILING_ROWS - 1) { toast('NOT ENOUGH ROOM TO ROTATE', '#facc15'); return; }
+    this.pushUndo();
+    this.sel.forEach(o => {
+      const m = this.movable(o), r = this.rotatable(o) ? this.effR(o) : 0;
+      if (kind === 'rot') {
+        if (m) {
+          const a = o.x - minX, b = o.y - minY;
+          if (n === 1) { o.x = minX + b; o.y = minY + (w - 1 - a); }
+          else if (n === 2) { o.x = minX + (w - 1 - a); o.y = minY + (h - 1 - b); }
+          else { o.x = minX + (h - 1 - b); o.y = minY + a; }
+        }
+        if (this.rotatable(o)) this.setR(o, r + n);
+      }
+      else if (kind === 'fh') { if (m) o.x = minX + maxX - o.x; if (this.rotatable(o) && (r & 1)) this.setR(o, r + 2); }
+      else { if (m) o.y = minY + maxY - o.y; if (this.rotatable(o) && !(r & 1)) this.setR(o, r + 2); }
+    });
+    snapSlabs(this.objects);
+  },
+  syncRot() { const b = document.getElementById('ed-btn-rot'); if (b) b.textContent = this.sel.length ? 'ROTATE' : 'ROT ' + this.brushR * 90 + '°'; },
   clip: [],
   copySel() {
     if (!this.sel.length) return;
@@ -2259,8 +2349,8 @@ const Editor = {
     const t = o.t;
     if (t === 'block') return { x: o.x, y: o.y, w: 1, h: 1 };
     if (t === 'slab') return { x: o.x, y: o.y, w: 1, h: 0.5 };
-    if (t === 'spike' || t === 'spike_down') return { x: o.x + 0.1, y: o.y, w: 0.8, h: 1 };
-    if (t === 'spike_sm') return { x: o.x + 0.1, y: o.y, w: 0.8, h: 0.5 };
+    if (t === 'spike' || t === 'spike_down') return (o.r & 1) ? { x: o.x, y: o.y + 0.1, w: 1, h: 0.8 } : { x: o.x + 0.1, y: o.y, w: 0.8, h: 1 };
+    if (t === 'spike_sm') return (o.r & 1) ? { x: o.x, y: o.y + 0.1, w: 1, h: 0.8 } : { x: o.x + 0.1, y: o.y, w: 0.8, h: (o.r === 2 ? 1 : 0.5) };
     if (t === 'saw') return { x: o.x - 0.35, y: o.y - 0.35, w: 1.7, h: 1.7 };
     if (t.startsWith('pad_')) return { x: o.x, y: o.y, w: 1, h: 0.4 };
     if (t === 'finish') return { x: o.x, y: 0, w: 1, h: CEILING_ROWS };
@@ -2278,7 +2368,7 @@ const Editor = {
   },
   syncSel() {
     const bar = document.getElementById('ed-sel-bar'), n = this.sel.length;
-    bar.classList.toggle('hidden', n === 0);
+    bar.classList.toggle('hidden', n === 0); this.syncRot();
     document.getElementById('ed-sel-count').textContent = n + ' SELECTED';
   },
   clampDelta(orig, dx, dy) {
@@ -2404,11 +2494,13 @@ const Editor = {
     if (this.tool === 'build') {
       const t = this.selected, trig = this.isTrigger(t), tall = trig && this.tallGates;
       const spec = trig ? portalSpec(t, tall) : null;
-      let y = tall ? 0 : spec ? Math.max(0, Math.min(Math.floor(CEILING_ROWS - spec.h), gy)) : gy;
+      let y = (tall || t === 'finish') ? 0 : spec ? Math.max(0, Math.min(Math.floor(CEILING_ROWS - spec.h), gy)) : gy;
       if (t === 'spike' || t === 'spike_sm' || t.startsWith('pad_')) { if (this.objects.some(o => o.t === 'slab' && o.x === gx && o.y === gy - 1)) y = gy - 0.5; }
       if (this.objects.some(o => o.x === gx && o.t === t && o.y === y)) return;
       this.pushUndo();
+      if (t === 'finish') this.objects = this.objects.filter(o => o.t !== 'finish');
       const ob = { t, x: gx, y }; if (tall) ob.tall = true;
+      if (this.brushR && this.rotatable(ob)) this.setR(ob, this.effR(ob) + this.brushR);
       this.objects.push(ob);
     } else if (this.tool === 'erase') {
       const { wx, wy } = this.worldCell(clientX, clientY), h = this.hitTest(wx, wy);
@@ -2582,12 +2674,13 @@ const UI = {
   renderLevelCard() {
     document.getElementById('ls-total-stars').textContent = Storage.data.stats.stars;
     document.getElementById('ls-total-orbs').textContent = Storage.data.stats.orbs;
-    document.getElementById('tab-official').className = `gd-btn ${this.lsTab==='official'?'gd-btn-blue':'gd-btn-dark'} px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font`;
-    document.getElementById('tab-custom').className = `gd-btn ${this.lsTab==='custom'?'gd-btn-blue':'gd-btn-dark'} px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font`;
+    const tt = document.getElementById('tab-official');
+    tt.className = 'gd-btn gd-btn-blue px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font'; tt.style.pointerEvents = 'none';
+    tt.textContent = { official: 'OFFICIAL', online: 'ONLINE', custom: 'MY LEVELS' }[this.lsTab];
+    document.getElementById('btn-ls-import').classList.toggle('hidden', this.lsTab !== 'custom');
 
     const list = this.curList();
     document.getElementById('ls-search').classList.toggle('hidden', this.lsTab !== 'online');
-    document.getElementById('tab-online').className = `gd-btn ${this.lsTab==='online'?'gd-btn-blue':'gd-btn-dark'} px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font`;
     const emptyEl = document.getElementById('ls-empty-custom');
     const contentEl = document.getElementById('ls-card-content');
     const dotsEl = document.getElementById('ls-dots');
@@ -2773,8 +2866,7 @@ document.getElementById('btn-confirm-yes').addEventListener('click', () => { con
 const bind = (id, fn) => document.getElementById(id).addEventListener('click', () => { AudioEngine.unlock(); fn(); });
 
 bind('btn-open-garage', () => { UI.home = 'MENU'; UI.showScreen('GARAGE'); });
-bind('btn-open-levels', () => { UI.home = 'MENU'; UI.showScreen('LEVELS'); });
-bind('btn-open-editor', () => { Editor.newLevel(); UI.showScreen('EDITOR'); });
+bind('btn-open-levels', () => { UI.home = 'MENU'; UI.lsTab = 'official'; UI.lsIndex = 0; UI.q = ''; UI.showScreen('LEVELS'); });
 bind('btn-open-stats', () => { UI.home = 'MENU'; UI.showScreen('STATS'); });
 bind('btn-open-settings', () => { UI.home = 'MENU'; UI.showScreen('SETTINGS'); });
 bind('btn-quick-mute', () => { Storage.data.settings.musicOn = !Storage.data.settings.musicOn; AudioEngine.syncVolume(); Storage.save(); UI.syncSettingsUI(); });
@@ -2860,6 +2952,13 @@ bind('set-ldm', () => { Storage.data.settings.ldm = !Storage.data.settings.ldm; 
   Editor.newLevel = function () { _nl.call(this); this.verified = null; };
 }
 bind('ed-sel-copy', () => Editor.copySel());
+bind('ed-sel-rot', () => Editor.transform('rot')); bind('ed-sel-fh', () => Editor.transform('fh')); bind('ed-sel-fv', () => Editor.transform('fv'));
+bind('ed-btn-rot', () => Editor.transform('rot'));
+document.querySelectorAll('.ed-rot-amt').forEach(sel => sel.addEventListener('change', () => {
+  Editor.rotAmt = +sel.value;
+  document.querySelectorAll('.ed-rot-amt').forEach(o => { o.value = sel.value; });
+  sel.blur();
+}));
 bind('ed-btn-paste', () => Editor.paste());
 bind('ed-btn-draft', () => {
   try { const d = JSON.parse(localStorage.getItem('geometry_pulse_draft')); if (!d || !d.objects) throw 0; Editor.loadLevel(d, null); toast('DRAFT LOADED', '#00ff88'); } catch (e) { toast('NO DRAFT SAVED YET', '#facc15'); }
@@ -2920,7 +3019,7 @@ const Share = {
     const o = JSON.parse(txt);
     if (!o || !Array.isArray(o.objects)) throw new Error('bad level');
     const objs = o.objects.filter(x => x && typeof x.t === 'string' && Number.isFinite(x.x) && Number.isFinite(x.y)).slice(0, 6000).map(x => {
-      const r = { t: x.t, x: x.x, y: x.y }; if (typeof x.ci === 'number') r.ci = x.ci; if (x.tall === true) r.tall = true; return r;
+      const r = { t: x.t, x: x.x, y: x.y }; if (typeof x.ci === 'number') r.ci = x.ci; if (x.tall === true) r.tall = true; if (/^spike/.test(x.t) && [1, 2, 3].includes(x.r)) r.r = x.r; return r;
     });
     const th = THEMES[(o.themeKey | 0) % THEMES.length] || THEMES[0];
     return {
@@ -3010,12 +3109,12 @@ const Online = {
     const j = await r.json(); j.user = j.user || { id: t.uid, user_metadata: { username: t.name } };
     return Account.keep(j).access;
   },
-  pack(l) { return l.objects.map(o => [o.t, o.x, o.y, o.tall ? 1 : 0, o.ci === undefined ? '' : o.ci].join(':')).join(','); },
+  pack(l) { return l.objects.map(o => [o.t, o.x, o.y, o.tall ? 1 : 0, o.ci === undefined ? '' : o.ci, o.r || 0].join(':')).join(','); },
   unpack(s) {
     return String(s || '').split(',').slice(0, 6000).map(p => {
-      const [t, x, y, tl, ci] = p.split(':'), o = { t, x: +x, y: +y };
+      const [t, x, y, tl, ci, rr] = p.split(':'), o = { t, x: +x, y: +y };
       if (!/^[a-z_0-9]{1,20}$/.test(t) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return null;
-      if (tl === '1') o.tall = true; if (ci !== '' && ci !== undefined) o.ci = +ci; return o;
+      if (tl === '1') o.tall = true; if (ci !== '' && ci !== undefined) o.ci = +ci; if (/^spike/.test(t) && +rr > 0) o.r = (+rr) & 3; return o;
     }).filter(Boolean);
   },
   toLevel(d, id) {
@@ -3096,7 +3195,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const $ = id => document.getElementById(id);
 
 const Account = {
-  get s() { try { const t = JSON.parse(localStorage.getItem('gp_sb') || 'null'); return t && t.acct ? t : null; } catch (e) { return null; } },
+  get s() { try { const t = JSON.parse(localStorage.getItem('gp_sb') || 'null'); if (t && t.acct) return t; } catch (e) {} return this._mem && this._mem.acct ? this._mem : null; },
   msg(t, bad) { const m = $('acc-msg'); m.textContent = t; m.style.color = bad ? '#ff8a96' : '#9be8ff'; },
   async auth(path, body) {
     const r = await fetch(SUPABASE.url + '/auth/v1/' + path, { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -3106,9 +3205,9 @@ const Account = {
   },
   keep(j) {
     const t = { access: j.access_token, refresh: j.refresh_token, exp: Date.now() / 1000 + (j.expires_in || 3600) - 60, uid: j.user.id, acct: true, name: (j.user.user_metadata && j.user.user_metadata.username) || '' };
-    localStorage.setItem('gp_sb', JSON.stringify(t)); Online.uid = t.uid; return t;
+    this._mem = t; try { localStorage.setItem('gp_sb', JSON.stringify(t)); } catch (e) {} Online.uid = t.uid; return t;
   },
-  logout() { localStorage.removeItem('gp_sb'); Online.uid = null; },
+  logout() { this._mem = null; try { localStorage.removeItem('gp_sb'); } catch (e) {} Online.uid = null; },
   render() {
     const t = this.s, on = Online.sb;
     $('acc-off').classList.toggle('hidden', !!t || !on); $('acc-on').classList.toggle('hidden', !t);
@@ -3217,10 +3316,7 @@ const Hub = {
     ['WEEKLY', '#ec4899', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', () => Game.startLevel(Seeded.make('weekly'), false, false)],
     ['QUESTS', '#22c55e', '<path d="M5 4h14v16H5z"/><path d="M8 9l2 2 4-4M8 15h8"/>', () => UI.showScreen('QUESTS')],
     ['RANKS', '#f97316', '<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M12 14v4M8 20h8"/>', () => UI.showScreen('RANKS')],
-    ['ICONS', '#14b8a6', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 10v2M15 10v2M9 16h6"/>', () => UI.showScreen('GARAGE')],
-    ['STATS', '#a855f7', '<path d="M5 20V12M12 20V5M19 20v-6"/>', () => UI.showScreen('STATS')],
     ['ACCOUNT', '#ef4444', '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>', () => UI.showScreen('ACCOUNT')],
-    ['SETTINGS', '#64748b', '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.5"/><circle cx="15" cy="16" r="2.5"/>', () => UI.showScreen('SETTINGS')]
   ],
   render() {
     UI.home = 'HUB'; const t = Account.s; $('hub-user').textContent = t ? t.name : 'GUEST';
@@ -3250,8 +3346,14 @@ bind('btn-ls-saveon', () => {
 });
 Online.init();
 
+const ptrs = new Map(); let pinch = null;
 canvas.addEventListener('pointerdown', e => {
   AudioEngine.unlock();
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (Game.screen === 'EDITOR' && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2 };
+    Editor.dragging = false; Editor.drag = null; return;
+  }
   if (Game.screen === 'PLAY') {
     Game.triggerJumpInput();
   } else if (Game.screen === 'EDITOR') {
@@ -3262,6 +3364,13 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 window.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2 && Game.screen === 'EDITOR') {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2;
+    Editor.zoomBy(d / pinch.d);
+    Editor.camX = Math.max(-4, Editor.camX - (mx - pinch.mx) / (BLOCK * Editor.scaleY().sc));
+    pinch = { d, mx }; return;
+  }
   if (Game.screen === 'EDITOR' && Editor.dragging) {
     if (Editor.tool === 'pan') {
       Editor.camX = Math.max(-4, Editor.camX - (e.clientX - Editor.lastPanX) / (BLOCK * Editor.scaleY().sc));
@@ -3273,13 +3382,10 @@ window.addEventListener('pointermove', e => {
     }
   }
 });
-window.addEventListener('pointercancel', () => { Game.releaseJumpInput(); Editor.dragging = false; Editor.moveUp(); });
-window.addEventListener('blur', () => Game.releaseJumpInput());
-window.addEventListener('pointerup', () => {
-  Game.releaseJumpInput();
-  Editor.dragging = false;
-  Editor.moveUp();
-});
+const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) Game.releaseJumpInput(); Editor.dragging = false; Editor.moveUp(); };
+window.addEventListener('pointercancel', endPtr);
+window.addEventListener('pointerup', endPtr);
+window.addEventListener('blur', () => { ptrs.clear(); pinch = null; Game.releaseJumpInput(); });
 canvas.addEventListener('wheel', e => {
   if (Game.screen === 'EDITOR') {
     e.preventDefault();
@@ -3323,6 +3429,9 @@ window.addEventListener('keydown', e => {
     if (mod && e.code === 'KeyA') { e.preventDefault(); Editor.sel = Editor.objects.slice(); Editor.syncSel(); return; }
     if (mod && e.code === 'KeyC') { e.preventDefault(); Editor.copySel(); return; }
     if (mod && e.code === 'KeyV') { e.preventDefault(); Editor.paste(); return; }
+    if (!mod && e.code === 'KeyR') { Editor.transform('rot'); return; }
+    if (!mod && e.code === 'KeyF') { Editor.transform('fh'); return; }
+    if (!mod && e.code === 'KeyG') { Editor.transform('fv'); return; }
     if (!mod && { KeyB: 'build', KeyV: 'move', KeyE: 'erase', KeyH: 'pan' }[e.code]) { Editor.tool = { KeyB: 'build', KeyV: 'move', KeyE: 'erase', KeyH: 'pan' }[e.code]; Editor.syncTools(); return; }
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
     if (Editor.sel.length && arrows[e.code]) Editor.nudge(arrows[e.code][0], arrows[e.code][1]);
@@ -3362,6 +3471,7 @@ function loop(ts) {
   try { frame(ts); } catch (err) { console.error(err); Game.lastTime = 0; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; }
   requestAnimationFrame(loop);
 }
+let slowAcc = 0;
 function frame(ts) {
   if (!Game.lastTime) Game.lastTime = ts;
   let frameDt = Math.min(0.05, (ts - Game.lastTime) / 1000);
@@ -3369,6 +3479,10 @@ function frame(ts) {
 
   const isPlaying = Game.screen === 'PLAY';
   AudioEngine.update(frameDt, isPlaying);
+  if (isPlaying && !Storage.data.settings.ldm && !Game._ldmAsked) {
+    slowAcc = Math.max(0, slowAcc + (frameDt > 0.03 ? 1 : -0.25));
+    if (slowAcc > 90) { Game._ldmAsked = true; Storage.data.settings.ldm = true; Storage.save(); toast('LOW DETAIL MODE ON FOR SMOOTHER PLAY (CHANGE IN SETTINGS)', '#fbbf24'); }
+  }
 
   if (isPlaying) {
     // simulate exactly this frame's time, so motion never stutters between frames
