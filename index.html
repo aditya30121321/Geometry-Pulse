@@ -3038,13 +3038,13 @@ const Online = {
         const tok = await this.token();
         const r = await fetch(SUPABASE.url + '/rest/v1/levels', { method: 'POST', headers: { apikey: SUPABASE.key, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
           body: JSON.stringify({ name: lvl.name, author: 'Player ' + String(this.uid || '0000').slice(-4), bpm: lvl.bpm, song: lvl.song, theme_key: lvl.themeKey, start_mode: lvl.startMode, start_speed: lvl.startSpeed, n: lvl.objects.length, data: this.pack(lvl) }) });
-        if (!r.ok) { const m = await r.text(); throw new Error(/limit/i.test(m) ? 'limit' : 'http ' + r.status); }
+        if (!r.ok) { const m = await r.text(); let why = m; try { why = JSON.parse(m).message || m; } catch (x) {} console.error('publish failed', r.status, m); throw new Error(/limit/i.test(m) ? 'limit' : 'http ' + r.status + ': ' + why); }
       } else {
         const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         await this.db.collection('levels').doc(id).set({ name: lvl.name, author: 'Player ' + String(this.uid || '0000').slice(-4), uid: this.uid || '', bpm: lvl.bpm, song: lvl.song, themeKey: lvl.themeKey, startMode: lvl.startMode, startSpeed: lvl.startSpeed, n: lvl.objects.length, data: this.pack(lvl), at: Date.now() });
       }
       toast('PUBLISHED: ' + lvl.name, '#00ff88');
-    } catch (e) { console.error('publish', e); toast(e.message === 'limit' ? 'DAILY PUBLISH LIMIT REACHED' : 'PUBLISH FAILED: ' + String(e && e.message || e).slice(0, 40), '#ff5f6d'); }
+    } catch (e) { console.error('publish', e); toast(e.message === 'limit' ? 'DAILY PUBLISH LIMIT REACHED' : 'PUBLISH FAILED: ' + String(e && e.message || e).slice(0, 110), '#ff5f6d'); }
   },
   async remove(l) {
     try {
