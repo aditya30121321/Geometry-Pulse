@@ -45,8 +45,22 @@
   .ed-sub { padding: 2px 9px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.5); color: #cbd5e1; font: 900 10px Orbitron, sans-serif; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
   .ed-sub.active { background: linear-gradient(180deg,#ffe047,#f5940c); color: #1a1100; border-color: #fff; }
   #screen-editor .dis { opacity: 0.35; pointer-events: none; }
-  #screen-editor.ed-min #ed-row-colors, #screen-editor.ed-min #ed-row-file, #screen-editor.ed-min #ed-tools, #screen-editor.ed-min #ed-sel-bar, #screen-editor.ed-min #ed-deco-bar, #screen-editor.ed-min #ed-stats, #screen-editor.ed-min #ed-hint { display: none !important; }
+  #screen-editor.ed-min #ed-row-colors, #screen-editor.ed-min #ed-row-file, #screen-editor.ed-min #ed-row-colors, #screen-editor.ed-min #ed-stats, #screen-editor.ed-min #ed-hint { display: none !important; }
   body.ed-open #toast { top: var(--ed-top, 100px) !important; }
+  /* every control in the editor gets the same height so rows line up */
+  #screen-editor .gd-btn { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+  #screen-editor select, #screen-editor input:not([type=color]):not([type=file]) { height: 28px; }
+  #screen-editor input[type=color] { width: 28px; height: 28px; padding: 0; border: 2px solid rgba(255,255,255,0.5); border-radius: 8px; background: none; cursor: pointer; }
+  #screen-editor input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  #screen-editor input[type=color]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+  #ed-col-custom { width: 26px !important; height: 26px !important; }
+  #screen-editor #ed-btn-show { display: none; position: fixed; left: 8px; bottom: 8px; z-index: 31; }
+  #screen-editor.ed-hide #ed-bottom { display: none; }
+  #screen-editor.ed-hide #ed-btn-show { display: inline-flex; }
+  #screen-editor.ed-hide #ed-row-file, #screen-editor.ed-hide #ed-row-colors { display: none !important; }
+  @media (min-width: 1500px) { .ed-row { flex-wrap: wrap; overflow-x: visible; } }
+  @media (max-width: 1499px) { .ed-row { -webkit-mask-image: linear-gradient(90deg, #000 94%, transparent); mask-image: linear-gradient(90deg, #000 94%, transparent); } }
+  @media (max-height: 520px), (max-width: 600px) { #ed-hint, #ed-stats { display: none !important; } #screen-editor .gd-btn { min-height: 24px; font-size: 10px; } #screen-editor select, #screen-editor input:not([type=color]):not([type=file]) { height: 24px; } }
   @media (max-height: 520px) { #screen-editor .gd-btn { padding-top: 1px !important; padding-bottom: 1px !important; } #ed-stats { display: none; } #ed-palette canvas { width: 30px; height: 30px; } }
   .gd-font { font-family: 'Orbitron', 'Inter', sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
   .gd-outline { -webkit-text-stroke: 2.5px #000; paint-order: stroke fill; text-shadow: 0 5px 0 rgba(0,0,0,0.85), 0 0 24px rgba(0,255,220,0.45); }
@@ -389,11 +403,15 @@
 </div>
 
 <div id="screen-editor" class="fixed inset-0 z-30 hidden flex flex-col pointer-events-none">
+  <button id="ed-btn-show" class="gd-btn gd-btn-green px-3 py-1 rounded-lg text-[11px] font-black pointer-events-auto">▲ TOOLS</button>
   <div id="ed-top" class="px-2 py-1.5 bg-[#0b0e1e]/92 border-b-2 border-white/40 pointer-events-auto flex flex-col gap-1.5">
     <div class="ed-row">
 
       <button id="ed-btn-exit" class="gd-btn gd-btn-red px-3 py-1.5 rounded-lg text-xs font-black gd-font">← MENU</button>
       <input id="ed-name" type="text" value="My Pulse Level" maxlength="22" class="bg-black/60 border-2 border-white/40 rounded-lg px-2.5 py-1 text-xs font-bold text-white w-36 sm:w-44 focus:outline-none focus:border-cyan-400" />
+      <button id="ed-btn-test" class="gd-btn gd-btn-green px-2.5 py-1 rounded-lg text-[11px] font-black">▶ TEST</button>
+      <button id="ed-btn-test-here" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black" title="Test from the left edge of the view">▶ FROM HERE</button>
+      <button id="ed-btn-save" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">SAVE</button>
       <select id="ed-start-mode" class="bg-black/60 border-2 border-white/40 rounded-lg px-2 py-1 text-xs font-bold text-cyan-300">
         <option value="cube">Cube</option><option value="ship">Ship</option><option value="ball">Ball</option>
         <option value="ufo">UFO</option><option value="wave">Wave</option><option value="robot">Robot</option>
@@ -423,9 +441,6 @@
       <button id="ed-btn-example" class="gd-btn gd-btn-purple px-2.5 py-1.5 rounded-lg text-[11px] font-black gd-font">EXAMPLE</button>
       <button id="ed-btn-json" class="gd-btn gd-btn-dark px-2.5 py-1.5 rounded-lg text-[11px] font-black gd-font">JSON</button>
       <button id="ed-btn-publish" class="gd-btn gd-btn-green px-2.5 py-1.5 rounded-lg text-[11px] font-black gd-font" title="Beat your level in TEST first, then publish it online">PUBLISH</button>
-      <button id="ed-btn-save" class="gd-btn gd-btn-blue px-3 py-1.5 rounded-lg text-[11px] font-black gd-font">SAVE</button>
-      <button id="ed-btn-test-here" class="gd-btn gd-btn-blue px-2.5 py-1.5 rounded-lg text-[11px] font-black gd-font" title="Test from the left edge of the view">▶ FROM HERE</button>
-      <button id="ed-btn-test" class="gd-btn gd-btn-green px-3 py-1.5 rounded-lg text-[11px] font-black gd-font">▶ TEST</button>
       <button id="ed-btn-colors" title="Background, ground and accent colours of the whole level" class="gd-btn gd-btn-pink px-2.5 py-1.5 rounded-lg text-[11px] font-black gd-font">🎨 LEVEL COLORS</button>
     </div>
     <div id="ed-row-colors" class="ed-row hidden">
@@ -459,6 +474,8 @@
       <button id="ed-btn-down" title="Scroll the view down" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">▼ VIEW</button>
       <button id="ed-btn-start" title="Jump to the start of the level" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">⏮</button>
       <button id="ed-btn-end" title="Jump to the end of the level" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">⏭</button>
+      <button id="ed-btn-hb" title="Show the real hitboxes: blue = solid, red = deadly, green = pads and orbs" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">HITBOXES: OFF</button>
+      <button id="ed-btn-grid" title="Show or hide the grid lines" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">GRID: ON</button>
       <button id="ed-btn-viewdeco" title="Hide decoration to see only what can hurt you" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">DECO: SHOWN</button>
       <span class="ed-sep"></span>
       <button id="ed-btn-tall" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">TALL GATES: ON</button>
@@ -485,6 +502,8 @@
         <button id="ed-sel-dup" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">DUPLICATE</button>
         <button id="ed-sel-same" title="Select every object of the same kind" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">SAME TYPE</button>
         <button id="ed-sel-none" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">DESELECT</button>
+        <button id="ed-sel-group" title="Glue the selection together so it moves, turns and copies as one" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">GROUP</button>
+        <button id="ed-sel-ungroup" class="gd-btn gd-btn-dark px-2.5 py-1 rounded-lg text-[11px] font-black">UNGROUP</button>
         <button id="ed-sel-del" class="gd-btn gd-btn-red px-2.5 py-1 rounded-lg text-[11px] font-black">DELETE</button>
       </span>
     </div>
@@ -2075,29 +2094,30 @@ function iconDecor(c, size, dec, col) {
 function drawDeco(c, o, sx, sy, bs, sc, time) {
   const col = (o.hx && /^[0-9a-f]{6}$/i.test(o.hx)) ? '#' + o.hx : (DECO_COLORS[o.c | 0] || DECO_COLORS[0]), k = o.k || 1, u = bs, ldm = Storage.data.settings.ldm;
   c.save();
+  const BA = c.globalAlpha;
   c.translate(sx + bs / 2, sy + bs / 2);
   if (o.a) c.rotate(o.a * Math.PI / 180);
   c.scale(k, k);
   c.lineWidth = Math.max(1.2, 2.5 * sc); c.strokeStyle = col; c.fillStyle = col; c.lineJoin = 'round'; c.lineCap = 'round';
-  const fillA = (al) => { c.globalAlpha = al; c.fill(); c.globalAlpha = 1; };
+  const fillA = (al) => { c.globalAlpha = BA * al; c.fill(); c.globalAlpha = BA; };
   const poly = (pts) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0] * u, q[1] * u) : c.moveTo(q[0] * u, q[1] * u)); c.closePath(); };
   switch (o.t) {
     case 'd_frame': c.beginPath(); c.rect(-.45 * u, -.45 * u, .9 * u, .9 * u); fillA(.1); c.stroke(); break;
-    case 'd_tile': c.beginPath(); c.rect(-.45 * u, -.45 * u, .9 * u, .9 * u); fillA(.3); c.stroke(); c.globalAlpha = .7; c.strokeRect(-.22 * u, -.22 * u, .44 * u, .44 * u); c.globalAlpha = 1; break;
+    case 'd_tile': c.beginPath(); c.rect(-.45 * u, -.45 * u, .9 * u, .9 * u); fillA(.3); c.stroke(); c.globalAlpha = BA * (.7); c.strokeRect(-.22 * u, -.22 * u, .44 * u, .44 * u); c.globalAlpha = BA; break;
     case 'd_brick': c.beginPath(); c.rect(-.45 * u, -.45 * u, .9 * u, .9 * u); fillA(.15); c.stroke(); c.beginPath(); [-.15, .15].forEach(y => { c.moveTo(-.45 * u, y * u); c.lineTo(.45 * u, y * u); }); c.moveTo(0, -.45 * u); c.lineTo(0, -.15 * u); c.moveTo(-.22 * u, -.15 * u); c.lineTo(-.22 * u, .15 * u); c.moveTo(.22 * u, -.15 * u); c.lineTo(.22 * u, .15 * u); c.moveTo(0, .15 * u); c.lineTo(0, .45 * u); c.stroke(); break;
     case 'd_grid': c.beginPath(); c.rect(-.45 * u, -.45 * u, .9 * u, .9 * u); fillA(.12); c.stroke(); c.beginPath(); [-.15, .15].forEach(v => { c.moveTo(v * u, -.45 * u); c.lineTo(v * u, .45 * u); c.moveTo(-.45 * u, v * u); c.lineTo(.45 * u, v * u); }); c.stroke(); break;
-    case 'd_bevel': { const g = c.createLinearGradient(0, -.45 * u, 0, .45 * u); g.addColorStop(0, col); g.addColorStop(1, '#000'); c.fillStyle = g; c.globalAlpha = .75; c.fillRect(-.45 * u, -.45 * u, .9 * u, .9 * u); c.globalAlpha = 1; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(-.45 * u, .45 * u); c.lineTo(-.45 * u, -.45 * u); c.lineTo(.45 * u, -.45 * u); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.moveTo(.45 * u, -.45 * u); c.lineTo(.45 * u, .45 * u); c.lineTo(-.45 * u, .45 * u); c.stroke(); break; }
+    case 'd_bevel': { const g = c.createLinearGradient(0, -.45 * u, 0, .45 * u); g.addColorStop(0, col); g.addColorStop(1, '#000'); c.fillStyle = g; c.globalAlpha = BA * (.75); c.fillRect(-.45 * u, -.45 * u, .9 * u, .9 * u); c.globalAlpha = BA; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(-.45 * u, .45 * u); c.lineTo(-.45 * u, -.45 * u); c.lineTo(.45 * u, -.45 * u); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.moveTo(.45 * u, -.45 * u); c.lineTo(.45 * u, .45 * u); c.lineTo(-.45 * u, .45 * u); c.stroke(); break; }
     case 'd_half': c.beginPath(); c.rect(-.45 * u, 0, .9 * u, .45 * u); fillA(.3); c.stroke(); break;
     case 'd_tri': poly([[0, -.45], [.45, .4], [-.45, .4]]); fillA(.25); c.stroke(); break;
     case 'd_circle': c.beginPath(); c.arc(0, 0, .42 * u, 0, 6.2832); fillA(.25); c.stroke(); break;
-    case 'd_ring': c.lineWidth *= 2.2; c.beginPath(); c.arc(0, 0, .38 * u, 0, 6.2832); c.stroke(); c.lineWidth /= 2.2; c.globalAlpha = .6; c.beginPath(); c.arc(0, 0, .2 * u, 0, 6.2832); c.stroke(); c.globalAlpha = 1; break;
+    case 'd_ring': c.lineWidth *= 2.2; c.beginPath(); c.arc(0, 0, .38 * u, 0, 6.2832); c.stroke(); c.lineWidth /= 2.2; c.globalAlpha = BA * (.6); c.beginPath(); c.arc(0, 0, .2 * u, 0, 6.2832); c.stroke(); c.globalAlpha = BA; break;
     case 'd_diamond': poly([[0, -.46], [.46, 0], [0, .46], [-.46, 0]]); fillA(.25); c.stroke(); break;
     case 'd_hex': { const pts = []; for (let i = 0; i < 6; i++) pts.push([Math.cos(i * 1.0472) * .46, Math.sin(i * 1.0472) * .46]); poly(pts); fillA(.25); c.stroke(); break; }
     case 'd_star': { const pts = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? .2 : .47, an = -1.5708 + i * .62832; pts.push([Math.cos(an) * r, Math.sin(an) * r]); } poly(pts); fillA(.4); c.stroke(); break; }
     case 'd_cross': poly([[-.11, -.45], [.11, -.45], [.11, -.11], [.45, -.11], [.45, .11], [.11, .11], [.11, .45], [-.11, .45], [-.11, .11], [-.45, .11], [-.45, -.11], [-.11, -.11]]); fillA(.3); c.stroke(); break;
     case 'd_thorn': for (let i = -1; i <= 1; i++) { poly([[i * .3 - .15, .45], [i * .3, .05], [i * .3 + .15, .45]]); fillA(.5); c.stroke(); } break;
     case 'd_thorn_big': { poly([[0, -.48], [.14, .48], [-.14, .48]]); const g = c.createLinearGradient(0, -.48 * u, 0, .48 * u); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,.2)'); c.fillStyle = g; c.fill(); c.stroke(); break; }
-    case 'd_crystal': poly([[0, -.48], [.22, -.12], [.14, .48], [-.14, .48], [-.22, -.12]]); fillA(.35); c.stroke(); c.globalAlpha = .6; c.beginPath(); c.moveTo(0, -.48 * u); c.lineTo(0, .48 * u); c.moveTo(-.22 * u, -.12 * u); c.lineTo(.14 * u, .48 * u); c.moveTo(.22 * u, -.12 * u); c.lineTo(-.14 * u, .48 * u); c.stroke(); c.globalAlpha = 1; break;
+    case 'd_crystal': poly([[0, -.48], [.22, -.12], [.14, .48], [-.14, .48], [-.22, -.12]]); fillA(.35); c.stroke(); c.globalAlpha = BA * (.6); c.beginPath(); c.moveTo(0, -.48 * u); c.lineTo(0, .48 * u); c.moveTo(-.22 * u, -.12 * u); c.lineTo(.14 * u, .48 * u); c.moveTo(.22 * u, -.12 * u); c.lineTo(-.14 * u, .48 * u); c.stroke(); c.globalAlpha = BA; break;
     case 'd_grass': for (let i = -2; i <= 2; i++) { const bx = i * .18, tx = bx + i * .05, ty = -.12 + (i % 2 ? .12 : 0); c.beginPath(); c.moveTo((bx - .05) * u, .45 * u); c.quadraticCurveTo(bx * u, .1 * u, tx * u, ty * u); c.quadraticCurveTo((bx + .02) * u, .1 * u, (bx + .05) * u, .45 * u); c.closePath(); fillA(.6); c.stroke(); } break;
     case 'd_vine': c.beginPath(); for (let i = 0; i <= 12; i++) { const y = -.48 + i * .08; const x = Math.sin(i * .9) * .15; i ? c.lineTo(x * u, y * u) : c.moveTo(x * u, y * u); } c.stroke(); [[.1, -.25], [-.1, .02], [.1, .3]].forEach(q => { c.beginPath(); c.ellipse(q[0] * u + (q[0] > 0 ? .06 : -.06) * u, q[1] * u, .07 * u, .04 * u, q[0] > 0 ? -.5 : .5, 0, 6.2832); fillA(.7); }); break;
     case 'd_bar_h': c.beginPath(); c.roundRect(-.5 * u, -.09 * u, u, .18 * u, .09 * u); fillA(.35); c.stroke(); break;
@@ -2106,16 +2126,20 @@ function drawDeco(c, o, sx, sy, bs, sc, time) {
     case 'd_zig': c.beginPath(); for (let i = 0; i <= 4; i++) { const x = -.5 + i * .25, y = i % 2 ? .18 : -.18; i ? c.lineTo(x * u, y * u) : c.moveTo(x * u, y * u); } c.stroke(); break;
     case 'd_wave': c.beginPath(); for (let i = 0; i <= 24; i++) { const x = -.5 + i / 24; const y = Math.sin(x * 9.42) * .18; i ? c.lineTo(x * u, y * u) : c.moveTo(x * u, y * u); } c.stroke(); break;
     case 'd_arrow': c.lineWidth *= 1.6; c.beginPath(); c.moveTo(-.3 * u, -.3 * u); c.lineTo(0, 0); c.lineTo(-.3 * u, .3 * u); c.moveTo(0, -.3 * u); c.lineTo(.3 * u, 0); c.lineTo(0, .3 * u); c.stroke(); break;
-    case 'd_glow': { const r = .62 * u * (1 + Math.sin(time * 3 + o.x) * (ldm ? 0 : .06)), g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = .75; c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.fill(); c.globalAlpha = 1; break; }
-    case 'd_pulse': for (let q = 0; q < 2; q++) { const ph = (time * .8 + q * .5) % 1; c.globalAlpha = 1 - ph; c.beginPath(); c.arc(0, 0, u * (.1 + .4 * ph), 0, 6.2832); c.stroke(); } c.globalAlpha = 1; break;
-    case 'd_beam': { const g = c.createLinearGradient(0, .5 * u, 0, -.5 * u); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = .55; c.fillStyle = g; c.fillRect(-.2 * u, -.5 * u, .4 * u, u); c.globalAlpha = .9; c.fillRect(-.04 * u, -.5 * u, .08 * u, u); c.globalAlpha = 1; break; }
-    case 'd_sparkle': { const z = .8 + .2 * Math.sin(time * 4 + o.x); poly([[0, -.46 * z], [.07, -.07], [.46 * z, 0], [.07, .07], [0, .46 * z], [-.07, .07], [-.46 * z, 0], [-.07, -.07]]); c.globalAlpha = .9; c.fill(); c.globalAlpha = 1; break; }
-    case 'd_cloud': c.beginPath(); c.arc(-.22 * u, .08 * u, .2 * u, 0, 6.2832); c.arc(0, -.04 * u, .27 * u, 0, 6.2832); c.arc(.24 * u, .1 * u, .18 * u, 0, 6.2832); c.rect(-.22 * u, .08 * u, .46 * u, .2 * u); c.globalAlpha = .4; c.fill(); c.globalAlpha = 1; break;
+    case 'd_glow': { const r = .62 * u * (1 + Math.sin(time * 3 + o.x) * (ldm ? 0 : .06)), g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = BA * (.75); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.fill(); c.globalAlpha = BA; break; }
+    case 'd_pulse': for (let q = 0; q < 2; q++) { const ph = (time * .8 + q * .5) % 1; c.globalAlpha = BA * (1 - ph); c.beginPath(); c.arc(0, 0, u * (.1 + .4 * ph), 0, 6.2832); c.stroke(); } c.globalAlpha = BA; break;
+    case 'd_beam': { const g = c.createLinearGradient(0, .5 * u, 0, -.5 * u); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = BA * (.55); c.fillStyle = g; c.fillRect(-.2 * u, -.5 * u, .4 * u, u); c.globalAlpha = BA * (.9); c.fillRect(-.04 * u, -.5 * u, .08 * u, u); c.globalAlpha = BA; break; }
+    case 'd_sparkle': { const z = .8 + .2 * Math.sin(time * 4 + o.x); poly([[0, -.46 * z], [.07, -.07], [.46 * z, 0], [.07, .07], [0, .46 * z], [-.07, .07], [-.46 * z, 0], [-.07, -.07]]); c.globalAlpha = BA * (.9); c.fill(); c.globalAlpha = BA; break; }
+    case 'd_cloud': c.beginPath(); c.arc(-.22 * u, .08 * u, .2 * u, 0, 6.2832); c.arc(0, -.04 * u, .27 * u, 0, 6.2832); c.arc(.24 * u, .1 * u, .18 * u, 0, 6.2832); c.rect(-.22 * u, .08 * u, .46 * u, .2 * u); c.globalAlpha = BA * (.4); c.fill(); c.globalAlpha = BA; break;
     default: c.beginPath(); c.arc(0, 0, .3 * u, 0, 6.2832); fillA(.3); c.stroke();
   }
   c.restore();
 }
-function renderObject(o, worldToScreenX, worldToScreenY, sc, time, ctx = MAIN_CTX) {
+function renderObject(o, wx, wy, sc, time, ctx = MAIN_CTX) {
+  if (o.op && o.op < 1 && (isDecoType(o.t) || o.t === 'block' || o.t === 'slab')) { ctx.save(); ctx.globalAlpha *= o.op; renderObject0(o, wx, wy, sc, time, ctx); ctx.restore(); }
+  else renderObject0(o, wx, wy, sc, time, ctx);
+}
+function renderObject0(o, worldToScreenX, worldToScreenY, sc, time, ctx = MAIN_CTX) {
   const sx = worldToScreenX(o.x * BLOCK);
   if (sx < -BLOCK * 3 * sc || sx > viewW + BLOCK * 3 * sc) return;
   const bs = BLOCK * sc;
@@ -2628,7 +2652,7 @@ const Editor = {
   // zoom around a point on screen so what is under the cursor stays put
   zoomAt(f, cx, cy) {
     const o = this.scaleY(), wx = cx / (BLOCK * o.sc) + this.camX, wy = (o.floorY - cy) / (BLOCK * o.sc);
-    this.zoom = Math.max(0.04, Math.min(6, this.zoom * f));
+    this.zoom = Math.max(0.02, Math.min(6, this.zoom * f));
     const n = this.layout(), nsc = n.base * this.zoom;
     this.camX = Math.max(-4, wx - cx / (BLOCK * nsc));
     this.camY = (cy + wy * BLOCK * nsc - n.floorY) / (BLOCK * nsc);
@@ -2637,7 +2661,7 @@ const Editor = {
   zoomBy(f) { const L = this.layout(); this.zoomAt(f, viewW / 2, (L.topY + L.floorY) / 2); },
   fitAll() {
     let mx = 20; this.objects.forEach(o => { mx = Math.max(mx, o.x + 2); });
-    this.zoom = Math.max(0.04, Math.min(1, viewW / (BLOCK * this.layout().base * (mx + 8)))); this.camX = -2; this.camY = 0;
+    this.zoom = Math.max(0.02, Math.min(1, viewW / (BLOCK * this.layout().base * (mx + 8)))); this.camX = -2; this.camY = 0;
   },
   beats: true, audioName: '', tapT: [], mpLvl: null, mpG: null, mpEnd: 0,
   // fills the song list: built-in songs, then your own music
@@ -2751,19 +2775,19 @@ const Editor = {
     if (!this.clip.length) { toast('NOTHING COPIED', '#facc15'); return; }
     this.pushUndo();
     const bx = Math.max(0, Math.floor(this.camX + 3)), cp = this.clip.map(o => Object.assign({}, o, { x: o.x + bx }));
-    this.objects.push(...cp); this.sel = cp; snapSlabs(this.objects); this.syncSel();
+    this.remapGroups(cp); this.objects.push(...cp); this.sel = cp; snapSlabs(this.objects); this.syncSel();
   },
   sig() { return JSON.stringify(this.objects); },
   // the playfield always fits between the two toolbars, however tall they are
   layout() {
     const t = document.getElementById('ed-top'), b = document.getElementById('ed-bottom');
-    const topY = t ? t.getBoundingClientRect().bottom : 0, botY = b ? b.getBoundingClientRect().top : viewH;
+    const topY = t ? t.getBoundingClientRect().bottom : 0, botY = (b && b.offsetParent !== null) ? b.getBoundingClientRect().top : viewH - 8;
     const floorY = Math.max(topY + 70, botY - 14), base = Math.max(0.12, Math.min(1, (floorY - topY - 10) / (BLOCK * (CEILING_ROWS + 0.4))));
     return { topY, floorY, base };
   },
   scaleY() {
     const L = this.layout(), sc = L.base * this.zoom, bs = BLOCK * sc, vis = (L.floorY - L.topY) / bs;
-    this.camY = Math.max(0, Math.min(Math.max(0, CEILING_ROWS + 1 - vis), this.camY || 0));     // scroll up only as far as the ceiling
+    this.camY = Math.max(-4, Math.min(Math.max(0, CEILING_ROWS + 1 - vis), this.camY || 0));     // scroll up only as far as the ceiling
     return { sc, floorY: L.floorY + this.camY * bs };
   },
   worldCell(cx, cy) { const { sc, floorY } = this.scaleY(); return { wx: cx / (BLOCK * sc) + this.camX, wy: (floorY - cy) / (BLOCK * sc) }; },
@@ -2813,8 +2837,9 @@ const Editor = {
   moveDown(e) {
     const { wx, wy } = this.worldCell(e.clientX, e.clientY), hit = this.hitTest(wx, wy);
     if (hit) {
-      if (e.shiftKey) { const i = this.sel.indexOf(hit); if (i >= 0) this.sel.splice(i, 1); else this.sel.push(hit); }
-      else if (!this.sel.includes(hit)) this.sel = [hit];
+      const grp = hit.g ? this.objects.filter(o => o.g === hit.g) : [hit];
+      if (e.shiftKey) { if (this.sel.includes(hit)) this.sel = this.sel.filter(o => !grp.includes(o)); else this.sel = this.sel.concat(grp.filter(o => !this.sel.includes(o))); }
+      else if (!this.sel.includes(hit)) this.sel = grp.slice();
       if (this.sel.includes(hit)) this.drag = { kind: 'move', cx: Math.floor(wx), cy: Math.floor(wy), moved: false, orig: this.sel.map(o => ({ o, x: o.x, y: o.y })) };
     } else {
       if (!e.shiftKey) this.sel = [];
@@ -2838,7 +2863,7 @@ const Editor = {
       const a = this.worldCell(Math.min(d.x0, d.x1), Math.max(d.y0, d.y1)), b = this.worldCell(Math.max(d.x0, d.x1), Math.min(d.y0, d.y1));
       if (Math.abs(d.x1 - d.x0) > 4 || Math.abs(d.y1 - d.y0) > 4) {
         const hits = this.objects.filter(o => { const bx = this.objBox(o); return bx.x < b.wx && bx.x + bx.w > a.wx && bx.y < b.wy && bx.y + bx.h > a.wy; });
-        this.sel = d.base.concat(hits.filter(o => !d.base.includes(o)));
+        this.sel = this.expand(d.base.concat(hits.filter(o => !d.base.includes(o))));
       }
     }
     this.syncSel();
@@ -2857,7 +2882,7 @@ const Editor = {
     if (!this.sel.length) return;
     this.pushUndo();
     const copies = this.sel.map(o => { const c = JSON.parse(JSON.stringify(o)); delete c.ci; c.x += 1; return c; });
-    this.objects.push(...copies); this.sel = copies; snapSlabs(this.objects); this.syncSel();
+    this.remapGroups(copies); this.objects.push(...copies); this.sel = copies; snapSlabs(this.objects); this.syncSel();
   },
   clearSel() { this.sel = []; this.drag = null; this.syncSel(); },
   isTrigger(t) { return /^(portal_|grav_|size_|speed_|mirror_)/.test(t); },
@@ -2985,6 +3010,7 @@ const Editor = {
     this.syncDecoBar();
   },
   syncDecoBar() {
+    this.syncOp();
     const bar = document.getElementById('ed-deco-bar'); if (!bar || !bar.firstChild) return;
     const cs = this.sel.filter(o => this.colorable(o)), d = this.sel.filter(o => isDecoType(o.t));
     const brushCol = !this.sel.length && this.tool === 'build' && this.colorable(this.selected);
@@ -3005,10 +3031,68 @@ const Editor = {
     if (this.objects.some(o => o.t === this.selected && Math.abs(o.x - x) < 1e-6 && Math.abs(o.y - y) < 1e-6 && (o.a || 0) === this.brushA)) return;
     this.pushUndo();
     const ob = { t: this.selected, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
-    if (this.brushA) ob.a = this.brushA; this.paint(ob, this.brushCol); if (this.brushK !== 1) ob.k = this.brushK; if (this.brushZ) ob.z = 1;
+    if (this.brushA) ob.a = this.brushA; this.paint(ob, this.brushCol); if (this.brushK !== 1) ob.k = this.brushK; if (this.brushZ) ob.z = 1; if (this.brushOp < 1) ob.op = this.brushOp;
     this.objects.push(ob);
   },
 
+  brushOp: 1, showHb: false, showGrid: true, uiMode: null,
+  canOp(o) { const t = typeof o === 'string' ? o : o.t; return isDecoType(t) || t === 'block' || t === 'slab'; },
+  buildOpBar() {
+    const bar = document.getElementById('ed-deco-bar');
+    bar.insertAdjacentHTML('beforeend', '<span id="ed-op-wrap" class="flex items-center gap-1.5"><span class="ed-sep"></span><span class="text-[10px] font-black text-amber-300">OPACITY</span><select id="ed-op" title="How see-through it is" class="bg-black/60 border-2 border-white/40 rounded-lg px-1.5 text-[11px] font-black text-white"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.25">25%</option></select></span>');
+    const op = document.getElementById('ed-op'); op.addEventListener('change', () => { this.setOp(+op.value); op.blur(); });
+  },
+  setOp(v) {
+    this.brushOp = v;
+    const t = this.sel.filter(o => this.canOp(o));
+    if (t.length) { this.pushUndo(); t.forEach(o => { if (v >= 1) delete o.op; else o.op = v; }); }
+    this.syncOp();
+  },
+  syncOp() {
+    const w = document.getElementById('ed-op-wrap'); if (!w) return;
+    const t = this.sel.filter(o => this.canOp(o)), show = t.length || (!this.sel.length && this.canOp(this.selected));
+    w.style.display = show ? 'flex' : 'none';
+    document.getElementById('ed-op').value = String(t.length ? (t[0].op || 1) : this.brushOp);
+  },
+  // groups: glue objects together so they select, move, turn and copy as one
+  groupSel() {
+    if (this.sel.length < 2) { toast('SELECT AT LEAST 2 OBJECTS TO GROUP', '#facc15'); return; }
+    this.pushUndo(); const id = Math.max(0, ...this.objects.map(o => o.g || 0)) + 1; this.sel.forEach(o => { o.g = id; });
+    toast('GROUPED ' + this.sel.length, '#00e5ff');
+  },
+  ungroupSel() {
+    const g = this.sel.filter(o => o.g); if (!g.length) { toast('NOTHING GROUPED HERE', '#facc15'); return; }
+    this.pushUndo(); g.forEach(o => { delete o.g; }); toast('UNGROUPED', '#00e5ff');
+  },
+  expand(list) { const ids = new Set(list.filter(o => o.g).map(o => o.g)); return this.objects.filter(o => list.includes(o) || (o.g && ids.has(o.g))); },
+  remapGroups(arr) {
+    const map = {}; let n = Math.max(0, ...this.objects.map(o => o.g || 0));
+    arr.forEach(o => { if (o.g) { if (!map[o.g]) map[o.g] = ++n; o.g = map[o.g]; } });
+  },
+  drawHitboxes(w2x, w2y, bs) {
+    const c = ctx; c.save(); c.lineWidth = 1.5;
+    for (const o of this.objects) {
+      const t = o.t; if (isDecoType(t) || t === 'finish') continue;
+      const x = w2x(o.x * BLOCK), yT = w2y((o.y + 1) * BLOCK);
+      if (t === 'block') { c.strokeStyle = '#3b82f6'; c.strokeRect(x, yT, bs, bs); }
+      else if (t === 'slab') { c.strokeStyle = '#3b82f6'; c.strokeRect(x, yT + bs / 2, bs, bs / 2); }
+      else if (t === 'saw' || t === 'saw_sm') { c.strokeStyle = '#ef4444'; c.beginPath(); c.arc(x + bs / 2, yT + bs / 2, (t === 'saw' ? 0.62 : 0.38) * bs, 0, 6.2832); c.stroke(); }
+      else if (t.startsWith('spike')) { const sm = t === 'spike_sm', hw = (sm ? 0.22 : 0.24) * bs, hh = (sm ? 0.28 : 0.5) * bs, off = (sm ? 0.32 : 0.17) * bs; c.strokeStyle = '#ef4444'; c.save(); c.translate(x + bs / 2, yT + bs / 2); c.rotate(this.angOf(o) * Math.PI / 180); c.strokeRect(-hw / 2, off - hh / 2, hw, hh); c.restore(); }
+      else if (this.isTrigger(t)) { const b = this.objBox(o); c.strokeStyle = '#22d3ee'; c.strokeRect(w2x(b.x * BLOCK), w2y((b.y + b.h) * BLOCK), b.w * bs, b.h * bs); }
+      else { c.strokeStyle = '#22c55e'; c.strokeRect(x + bs * 0.1, yT + bs * 0.1, bs * 0.8, bs * 0.8); }
+    }
+    c.restore();
+  },
+  // toolbars: full, compact, or hidden so a phone can see the whole level
+  applyUI() {
+    const el = document.getElementById('screen-editor'), small = viewH < 560 || viewW < 600, m = this.uiMode || (small ? 'min' : 'full');
+    el.classList.toggle('ed-min', m === 'min'); el.classList.toggle('ed-hide', m === 'hide');
+    const b = document.getElementById('ed-btn-ui'); if (b) b.textContent = m === 'full' ? '▲ LESS' : m === 'min' ? '▼ HIDE' : '▲ MORE';
+  },
+  cycleUI() {
+    const small = viewH < 560 || viewW < 600, cur = this.uiMode || (small ? 'min' : 'full');
+    this.uiMode = cur === 'full' ? 'min' : cur === 'min' ? 'hide' : 'full'; this.applyUI();
+  },
   syncTools() {
     ['build','erase','pan','move'].forEach(t => {
       document.getElementById(`ed-tool-${t}`).classList.toggle('active', this.tool === t);
@@ -3036,6 +3120,7 @@ const Editor = {
       if (t === 'finish') this.objects = this.objects.filter(o => o.t !== 'finish');
       const ob = { t, x: gx, y }; if (tall) ob.tall = true;
       if (this.brushCol && this.colorable(ob)) this.paint(ob, this.brushCol);
+      if (this.brushOp < 1 && this.canOp(ob)) ob.op = this.brushOp;
       if (this.brushA && this.rotatable(ob)) this.setAng(ob, this.angOf(ob) + this.brushA);
       this.objects.push(ob);
     } else if (this.tool === 'erase') {
@@ -3059,6 +3144,7 @@ const Editor = {
   },
 
   draw(time) {
+    { const k = viewW + 'x' + viewH + this.uiMode; if (this._uiKey !== k) { this._uiKey = k; this.applyUI(); } }
     const L = this.layout(), SY = this.scaleY(), sc = SY.sc, floorY = SY.floorY, bs = BLOCK * sc, ceilY = floorY - CEILING_ROWS * bs, lc = this.levelColors(), botY = Math.min(floorY, viewH);
     if (this._topPx !== L.topY) { this._topPx = L.topY; document.body.style.setProperty('--ed-top', Math.round(L.topY + 8) + 'px'); }
     const AUD = AudioEngine.aud, playing = AUD.on && this.mpLvl;
@@ -3072,7 +3158,7 @@ const Editor = {
     const gbg = ctx.createLinearGradient(0, ceilY, 0, floorY); gbg.addColorStop(0, lc.bg1); gbg.addColorStop(1, lc.bg2);
     ctx.fillStyle = gbg; ctx.fillRect(0, top, viewW, Math.max(0, botY - top));       // the playable area shows your sky colours
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = this.showGrid ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0)'; ctx.lineWidth = 1;
     const startCol = Math.floor(this.camX);
     for (let c = startCol; c < startCol + Math.ceil(viewW / bs) + 2; c++) {
       const x = (c - this.camX) * bs;
@@ -3108,6 +3194,7 @@ const Editor = {
     const w2y = wy => floorY - wy * sc;
     if (this.showDeco) for (const o of this.objects) if (isDecoType(o.t) && !o.z) renderObject(o, w2x, w2y, sc, time);
     for (const o of this.objects) if (!isDecoType(o.t)) renderObject(o, w2x, w2y, sc, time);
+    if (this.showHb) this.drawHitboxes(w2x, w2y, bs);
     if (this.showDeco) for (const o of this.objects) if (isDecoType(o.t) && o.z) renderObject(o, w2x, w2y, sc, time);
     if (playing) { const hx = 5.2 * bs; ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.shadowColor = '#ff4fd8'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(hx, 0); ctx.lineTo(hx, floorY); ctx.stroke(); ctx.restore(); }
     if (this.sel.length) {
@@ -3527,9 +3614,14 @@ bind('ed-rot-cw', () => Editor.rotateBy(Editor.rotStep)); bind('ed-rot-ccw', () 
 document.getElementById('ed-rot-step').addEventListener('change', e => { Editor.rotStep = +e.target.value; e.target.blur(); });
 document.getElementById('ed-angle').addEventListener('change', e => { Editor.setAngle(e.target.value); e.target.blur(); Editor.syncRot(); });
 document.getElementById('ed-angle').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
-bind('ed-btn-ui', () => { const m = document.getElementById('screen-editor').classList.toggle('ed-min'); document.getElementById('ed-btn-ui').textContent = m ? '▼ MORE' : '▲ LESS'; });
+bind('ed-btn-ui', () => Editor.cycleUI());
+bind('ed-btn-show', () => { Editor.uiMode = (viewH < 560 || viewW < 600) ? 'min' : 'full'; Editor.applyUI(); });
+bind('ed-btn-hb', () => { Editor.showHb = !Editor.showHb; document.getElementById('ed-btn-hb').textContent = 'HITBOXES: ' + (Editor.showHb ? 'ON' : 'OFF'); });
+bind('ed-btn-grid', () => { Editor.showGrid = !Editor.showGrid; document.getElementById('ed-btn-grid').textContent = 'GRID: ' + (Editor.showGrid ? 'ON' : 'OFF'); });
+bind('ed-sel-group', () => { Editor.groupSel(); Editor.syncSel(); });
+bind('ed-sel-ungroup', () => { Editor.ungroupSel(); Editor.syncSel(); });
 document.querySelectorAll('#screen-editor select').forEach(sl => sl.addEventListener('change', () => sl.blur()));
-Editor.buildDecoBar(); Editor.renderPalette(); Editor.syncSel(); Editor.syncColorInputs();
+Editor.buildDecoBar(); Editor.buildOpBar(); Editor.renderPalette(); Editor.syncSel(); Editor.syncColorInputs();
 ['bg1', 'bg2', 'ground', 'accent'].forEach(k => document.getElementById('ed-c-' + k).addEventListener('input', () => { Editor.lvlColorsDirty = true; }));
 document.getElementById('ed-theme').addEventListener('change', () => { Editor.lvlColorsDirty = false; Editor.syncColorInputs(); });
 bind('ed-c-reset', () => { Editor.lvlColorsDirty = false; Editor.syncColorInputs(); toast('COLORS RESET TO THE THEME', '#00e5ff'); });
@@ -3620,6 +3712,8 @@ const Share = {
       if ((/^spike/.test(x.t) || /^d_[a-z_]{2,14}$/.test(x.t)) && Number.isFinite(x.a) && x.a) r.a = Math.round((((x.a % 360) + 360) % 360) * 100) / 100;
       if (/^d_/.test(x.t)) { if (Number.isInteger(x.c) && x.c > 0 && x.c < DECO_COLORS.length) r.c = x.c; if (Number.isFinite(x.k) && x.k !== 1) r.k = Math.max(0.25, Math.min(4, x.k)); if (x.z === 1) r.z = 1; }
       if (typeof x.hx === 'string' && /^[0-9a-f]{6}$/i.test(x.hx) && /^(block|slab|spike|spike_down|spike_sm|saw|saw_sm|d_[a-z_]+)$/.test(x.t)) r.hx = x.hx.toLowerCase();
+      if (Number.isFinite(x.op) && x.op > 0 && x.op < 1 && /^(block|slab|d_[a-z_]+)$/.test(x.t)) r.op = Math.round(x.op * 100) / 100;
+      if (Number.isInteger(x.g) && x.g > 0 && x.g < 100000) r.g = x.g;
       return r;
     });
     const th = THEMES[(o.themeKey | 0) % THEMES.length] || THEMES[0], hexOk = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -3714,16 +3808,18 @@ const Online = {
     const j = await r.json(); j.user = j.user || { id: t.uid, user_metadata: { username: t.name } };
     return Account.keep(j).access;
   },
-  pack(l) { return l.objects.map(o => [o.t, o.x, o.y, o.tall ? 1 : 0, o.ci === undefined ? '' : o.ci, o.r || 0, o.a || 0, o.c || 0, o.k || 1, o.hx || '', o.z ? 1 : 0].join(':')).join(','); },
+  pack(l) { return l.objects.map(o => [o.t, o.x, o.y, o.tall ? 1 : 0, o.ci === undefined ? '' : o.ci, o.r || 0, o.a || 0, o.c || 0, o.k || 1, o.hx || '', o.z ? 1 : 0, o.op && o.op < 1 ? o.op : '', o.g || 0].join(':')).join(','); },
   unpack(s) {
     return String(s || '').split(',').slice(0, 6000).map(p => {
-      const [t, x, y, tl, ci, rr, aa, cc, kk, hx, zz] = p.split(':'), o = { t, x: +x, y: +y };
+      const [t, x, y, tl, ci, rr, aa, cc, kk, hx, zz, opp, gg] = p.split(':'), o = { t, x: +x, y: +y };
       if (!/^[a-z_0-9]{1,20}$/.test(t) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return null;
       if (tl === '1') o.tall = true; if (ci !== '' && ci !== undefined) o.ci = +ci; if (/^spike/.test(t) && +rr > 0) o.r = (+rr) & 3;
       if ((/^spike/.test(t) || /^d_/.test(t)) && +aa) o.a = ((+aa % 360) + 360) % 360;
       if (/^d_/.test(t)) { if (+cc > 0 && +cc < DECO_COLORS.length) o.c = +cc | 0; if (+kk && +kk !== 1) o.k = Math.max(0.25, Math.min(4, +kk)); }
       if (/^[0-9a-f]{6}$/i.test(hx || '') && /^(block|slab|spike|spike_down|spike_sm|saw|saw_sm|d_[a-z_]+)$/.test(t)) o.hx = hx.toLowerCase();
       if (zz === '1' && /^d_/.test(t)) o.z = 1;
+      if (+opp > 0 && +opp < 1 && /^(block|slab|d_[a-z_]+)$/.test(t)) o.op = Math.round(+opp * 100) / 100;
+      if (Number.isInteger(+gg) && +gg > 0 && +gg < 100000) o.g = +gg;
       return o;
     }).filter(Boolean);
   },
@@ -4230,6 +4326,8 @@ window.addEventListener('keydown', e => {
     if (Editor.sel.length && arrows[e.code]) Editor.nudge(arrows[e.code][0], arrows[e.code][1]);
     else if (e.code === 'ArrowLeft') Editor.camX = Math.max(-4, Editor.camX - 2);
     else if (e.code === 'ArrowRight') Editor.camX += 2;
+    else if (e.code === 'ArrowUp') Editor.camY += 2;
+    else if (e.code === 'ArrowDown') Editor.camY -= 2;
     else if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); Editor.deleteSel(); }
     else if (e.code === 'KeyD' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); Editor.duplicateSel(); }
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') Editor.zoomBy(1 / 1.25);
