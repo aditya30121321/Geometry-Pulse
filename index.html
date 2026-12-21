@@ -1079,11 +1079,12 @@ const AudioEngine = {
 };
 
 // ===== Level generator =====
-// Levels are assembled from obstacle "chunks" and corridors, with at most one portal per mode change.
-// Every official level is play-tested offline by a bot that runs the game's real physics.
+// Levels are assembled from obstacle "chunks", corridors and layouts, with at most one portal per mode change.
+// Every official level is play-tested offline by a bot that runs the game's real physics (60 and 144 fps).
 const LevelGen = (() => {
-  const SPD = { 1: 10.386, 2: 12.914, 3: 15.600, 4: 19.200 };
+  const SPD = { 0.5: 8.372, 1: 10.386, 2: 12.914, 3: 15.600, 4: 19.200 };
   const mkRng = seed => { let s = seed >>> 0; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; };
+  const hash = (a, b, c) => { let h = 2166136261 >>> 0; for (const v of [a, b, c]) { h = Math.imul(h ^ (v | 0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; } return h >>> 0; };
 
   // ---- cube chunks: each places hazards relative to x and returns its width ----
   // Spike hitboxes are narrow, so the number of spikes in a row decides what speed is fair.
@@ -1092,113 +1093,206 @@ const LevelGen = (() => {
     const a = Math.ceil(lo), b = Math.floor(hi);
     return a <= b ? Math.round((a + b) / 2) : null;
   };
+  const K = v => v / 10.386;                      // how much farther everything travels than at 1x
+  // tags: spike block orb pad saw. s = speed range, min = hardness where the chunk starts to appear, max = where it stops.
   const CUBE = [
-    { id: 's1',  min: 0,   s: [1,4], w: 1, b: (P, x) => { P('spike', x, 0); } },
-    { id: 's2',  min: 0,   s: [1,4], w: 2, b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); } },
-    { id: 's3',  min: 0.3, s: [2,4], w: 3, b: (P, x) => { for (let i = 0; i < 3; i++) P('spike', x + i, 0); } },
-    { id: 'hop', min: 0.15, s: [1,1], w: 5, coin: [2, 0], b: (P, x) => { P('spike', x, 0); P('spike', x + 4, 0); } },
-    { id: 'hop5', min: 0.45, s: [1,3], w: 6, b: (P, x) => { P('spike', x, 0); P('spike', x + 5, 0); } },
-    { id: 'hopd', min: 0.4, s: [1,2], w: 6, b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); P('spike', x + 5, 0); } },
-    { id: 'orb5', min: 0.5, s: [1,1], w: 8, coin: [5, 3.4], b: (P, x) => { for (let i = 3; i < 8; i++) P('spike', x + i, 0); P('orb_y', x + 5, 1.5); } },
-    { id: 'orb5b', min: 0.5, s: [2,2], w: 9, coin: [6, 3.6], b: (P, x) => { for (let i = 3; i < 9; i++) P('spike', x + i, 0); P('orb_y', x + 6, 1.5); } },
-    { id: 'blkhop', min: 0.2, s: [1,4], w: 5, b: (P, x) => { P('block', x, 0); P('block', x + 4, 0); P('spike', x + 2, 0); } },
-    { id: 'b1',  min: 0,   s: [1,4], w: 1, b: (P, x) => { P('block', x, 0); } },
-    { id: 'b2',  min: 0,   s: [1,4], w: 2, b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); } },
-    { id: 'plat', min: 0.1, s: [1,4], w: 4, b: (P, x) => { for (let i = 0; i < 3; i++) P('block', x + i, 0); P('spike', x + 4, 0); } },
-    { id: 'stair', min: 0.25, s: [1,3], w: 5, coin: [2.5, 3.1], b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('block', x + 1, 1); P('block', x + 2, 0); P('block', x + 2, 1); P('spike', x + 4, 0); } },
-    { id: 'spkblk', min: 0.45, s: [1,1], w: 3, b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('spike', x + 1, 1); P('block', x + 2, 0); } },
-    { id: 'pad', min: 0.3, s: [1,3], w: 7, coin: [3, 3.2], b: (P, x, v) => { const sx = fit(x, 3, v); if (sx === null) return null; P('pad_y', x, 0); for (let i = 0; i < 3; i++) P('spike', sx + i, 0); return sx - x + 3; } },
-        { id: 'saw', min: 0.35, s: [1,3], w: 3, coin: [1.5, 2.1], b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); P('saw', x + 1, 3.4); } },
-    { id: 'tri', min: 0.5, s: [1,1], w: 9, b: (P, x) => { P('spike', x, 0); P('spike', x + 5, 0); P('spike', x + 10, 0); } },
-    { id: 'dbl2', min: 0.3, s: [1,4], w: 4, b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('spike', x + 2, 0); P('spike', x + 3, 0); } },
-    { id: 'ssaw', min: 0.5, s: [1,1], w: 5, b: (P, x) => { P('spike', x, 0); P('saw_sm', x + 2, 1.2); P('spike', x + 4, 0); } }
+    { id: 's1',  min: 0,   s: [1,4], w: 1, tg: ['spike'], b: (P, x) => { P('spike', x, 0); } },
+    { id: 's2',  min: 0,   s: [1,4], w: 2, tg: ['spike'], b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); } },
+    { id: 's3',  min: 0.3, s: [2,4], w: 3, tg: ['spike'], b: (P, x) => { for (let i = 0; i < 3; i++) P('spike', x + i, 0); } },
+    { id: 'sgap', min: 0.1, s: [1,4], w: 3, tg: ['spike'], b: (P, x) => { P('spike', x, 0); P('spike', x + 2, 0); } },
+    { id: 'sp4', min: 0.55, s: [3,4], w: 4, tg: ['spike'], b: (P, x) => { for (let i = 0; i < 4; i++) P('spike', x + i, 0); } },
+    { id: 'hop', min: 0.15, s: [1,1], w: 5, tg: ['spike'], coin: [2, 0], b: (P, x) => { P('spike', x, 0); P('spike', x + 4, 0); } },
+    { id: 'hop5', min: 0.45, s: [1,3], w: 6, tg: ['spike'], b: (P, x) => { P('spike', x, 0); P('spike', x + 5, 0); } },
+    { id: 'hopd', min: 0.4, s: [1,2], w: 6, tg: ['spike'], b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); P('spike', x + 5, 0); } },
+    { id: 'tri', min: 0.5, s: [1,1], w: 9, tg: ['spike'], b: (P, x) => { P('spike', x, 0); P('spike', x + 5, 0); P('spike', x + 10, 0); } },
+    { id: 'hopv', min: 0.35, s: [2,4], w: 7, tg: ['spike'], b: (P, x, v) => { const d = Math.ceil(v * 0.39) + 1; P('spike', x, 0); P('spike', x + d, 0); return d + 1; } },
+    { id: 'rhy', min: 0.6, s: [1,3], w: 11, tg: ['spike'], b: (P, x, v) => { const d = Math.ceil(v * 0.39) + 1; P('spike', x, 0); P('spike', x + d, 0); P('spike', x + d * 2, 0); P('spike', x + d * 2 + 1, 0); return d * 2 + 2; } },
+    { id: 'orb5', min: 0.5, s: [1,1], w: 8, tg: ['orb', 'spike'], coin: [5, 3.4], b: (P, x) => { for (let i = 3; i < 8; i++) P('spike', x + i, 0); P('orb_y', x + 5, 1.5); } },
+    { id: 'orb5b', min: 0.5, s: [2,2], w: 9, tg: ['orb', 'spike'], coin: [6, 3.6], b: (P, x) => { for (let i = 3; i < 9; i++) P('spike', x + i, 0); P('orb_y', x + 6, 1.5); } },
+    { id: 'blkhop', min: 0.2, s: [1,4], w: 5, tg: ['block', 'spike'], b: (P, x) => { P('block', x, 0); P('block', x + 4, 0); P('spike', x + 2, 0); } },
+    { id: 'b1',  min: 0,   s: [1,4], w: 1, tg: ['block'], b: (P, x) => { P('block', x, 0); } },
+    { id: 'b2',  min: 0,   s: [1,4], w: 2, tg: ['block'], b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); } },
+    { id: 'plat', min: 0.1, s: [1,4], w: 4, tg: ['block', 'spike'], b: (P, x) => { for (let i = 0; i < 3; i++) P('block', x + i, 0); P('spike', x + 4, 0); } },
+    { id: 'stair', min: 0.25, s: [1,3], w: 5, tg: ['block', 'spike'], coin: [2.5, 3.1], b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('block', x + 1, 1); P('block', x + 2, 0); P('block', x + 2, 1); P('spike', x + 4, 0); } },
+    { id: 'spkblk', min: 0.45, s: [1,1], w: 3, tg: ['block', 'spike'], b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('spike', x + 1, 1); P('block', x + 2, 0); } },
+    { id: 'pad', min: 0.3, s: [1,3], w: 7, tg: ['pad', 'spike'], coin: [3, 3.2], b: (P, x, v) => { const sx = fit(x, 3, v); if (sx === null) return null; P('pad_y', x, 0); for (let i = 0; i < 3; i++) P('spike', sx + i, 0); return sx - x + 3; } },
+    { id: 'saw', min: 0.35, s: [1,3], w: 3, tg: ['saw', 'spike'], coin: [1.5, 2.1], b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); P('saw', x + 1, 3.4); } },
+    { id: 'dbl2', min: 0.3, s: [1,4], w: 4, tg: ['block', 'spike'], b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('spike', x + 2, 0); P('spike', x + 3, 0); } },
+    { id: 'ssaw', min: 0.5, s: [1,1], w: 5, tg: ['saw', 'spike'], b: (P, x) => { P('spike', x, 0); P('saw_sm', x + 2, 1.2); P('spike', x + 4, 0); } },
+    // ---- new in this version ----
+    { id: 'gsaw', min: 0.2, s: [1,4], w: 2, tg: ['saw'], b: (P, x) => { P('saw_sm', x, 0.1); } },
+    { id: 'gsaw2', min: 0.4, s: [1,3], w: 3, tg: ['saw'], b: (P, x) => { P('saw_sm', x, 0.1); P('saw_sm', x + 2, 0.1); } },
+    { id: 'bigsaw', min: 0.35, s: [1,3], w: 3, tg: ['saw'], coin: [1, 3.6], b: (P, x) => { P('saw', x + 1, 0.2); } },
+    { id: 'padwall', min: 0.3, s: [1,2], w: 9, tg: ['pad', 'block'], coin: [3, 5.2], b: (P, x, v) => { const k = K(v), a = Math.round(2.6 * k); P('pad_y', x, 0); for (let i = 0; i < 2; i++) for (let y = 0; y < 3; y++) P('block', x + a + i, y); return a + 4; } },
+    { id: 'padplat', min: 0.35, s: [1,1], w: 9, tg: ['pad', 'block'], coin: [5, 3.2], b: (P, x) => { P('pad_y', x, 0); for (let i = 4; i < 7; i++) for (let y = 0; y < 3; y++) P('block', x + i, y); return 9; } },
+    { id: 'platsp', min: 0.45, s: [1,2], w: 10, tg: ['block', 'spike'], b: (P, x) => { for (let i = 0; i < 6; i++) P('block', x + i, 0); P('spike', x + 3, 1); P('spike', x + 9, 0); return 10; } },
+    { id: 'zigblk', min: 0.3, s: [1,3], w: 8, tg: ['block'], b: (P, x) => { P('block', x, 0); P('block', x + 4, 0); P('block', x + 4, 1); P('block', x + 8, 0); return 9; } },
+    { id: 'pit', min: 0.4, s: [1,2], w: 9, tg: ['block', 'spike'], b: (P, x) => { for (let i = 0; i < 2; i++) P('block', x + i, 0); P('spike', x + 2, 0); P('spike', x + 3, 0); for (let i = 4; i < 7; i++) P('block', x + i, 0); P('spike', x + 8, 0); return 9; } },
+    { id: 'pinkorb', min: 0.5, s: [1,2], w: 8, tg: ['orb', 'block'], coin: [4, 3], b: (P, x) => { P('block', x + 3, 0); P('block', x + 4, 0); P('block', x + 3, 1); P('block', x + 4, 1); P('orb_p', x + 1, 1.3); return 7; } },
+    { id: 'orb3', min: 0.65, s: [1,2], w: 12, tg: ['orb', 'spike'], coin: [8, 3.5], b: (P, x) => { for (let i = 2; i < 12; i++) P('spike', x + i, 0); P('orb_y', x + 4, 1.4); P('orb_y', x + 8, 1.4); return 12; } },
+    { id: 'padpad', min: 0.7, s: [1,1], w: 14, tg: ['pad', 'spike'], b: (P, x) => { P('pad_y', x, 0); for (let i = 3; i < 6; i++) P('spike', x + i, 0); P('pad_y', x + 7, 0); for (let i = 10; i < 13; i++) P('spike', x + i, 0); return 14; } },
+    { id: 'sawspk', min: 0.55, s: [1,2], w: 8, tg: ['saw', 'spike'], b: (P, x) => { P('spike', x, 0); P('saw', x + 3, 0.2); P('spike', x + 6, 0); return 8; } },
+    { id: 'redorb', min: 0.6, s: [1,2], w: 8, tg: ['orb', 'block'], coin: [3, 5], b: (P, x, v) => { const k = K(v); const wx = Math.round(4 * k); for (let y = 0; y < 4; y++) P('block', x + wx, y); P('orb_r', x + Math.round(1.6 * k), 1.3); return wx + 3; } }
   ];
 
-  function cubeSection(L, len, hard, v, speed, coins) {
-    const sx0 = L.x, end = L.x + len, r = L.r, jl = v * 0.39;
-    const pool = CUBE.filter(c => c.min <= hard + 1e-9 && speed >= c.s[0] && speed <= c.s[1]);
-    let lastId = '', coinsLeft = coins, n = 0;
+  // mirror a chunk so it can be run on the ceiling after a gravity portal
+  const flipType = t => t === 'spike' ? 'spike_down' : t === 'spike_down' ? 'spike' : t;
+  const flipY = (t, y) => (t === 'coin' ? y : 8 - y);
+
+  function cubeSection(L, len, hard, v, speed, coins, o) {
+    const sx0 = L.x, end = L.x + len, r = L.r, mini = !!o.mini, flip = !!o.flip;
+    const jl = v * 0.39 * (mini ? 0.82 : 1), gs = o.gap == null ? 1 : o.gap, gmin = o.gmin == null ? 3 : o.gmin;
+    const wts = o.w || {};
+    let pool = CUBE.filter(c => c.min <= hard + 1e-9 && (c.max == null || c.max >= hard) && speed >= c.s[0] && speed <= c.s[1] && !(mini && c.nm) && !(o.ban && o.ban.includes(c.id)));
+    if (o.only) pool = pool.filter(c => o.only.some(t => c.tg.includes(t) || c.id === t));
+    if (!pool.length) pool = CUBE.filter(c => c.id === 's1' || c.id === 'b1');
+    const weight = c => { let w = 1; for (const t of c.tg) if (wts[t]) w *= wts[t]; if (c.id === 's1' || c.id === 'b1') w *= 0.7; return w; };
+    const tw = pool.map(weight), tsum = tw.reduce((a, b) => a + b, 0);
+    const pick = () => { let q = r() * tsum; for (let i = 0; i < pool.length; i++) { q -= tw[i]; if (q <= 0) return pool[i]; } return pool[pool.length - 1]; };
+    let lastId = '', coinsLeft = coins;
     const targets = []; for (let k = 1; k <= coins; k++) targets.push(L.x + len * k / (coins + 1));
     L.x += 2;
     while (L.x < end) {
       let c;
-      for (let k = 0; k < 8; k++) { c = pool[Math.floor(r() * pool.length)]; if (c.id !== lastId) break; }
+      for (let k = 0; k < 8; k++) { c = pick(); if (c.id !== lastId) break; }
       lastId = c.id;
       const tmp = [], P = (t, x, y) => tmp.push({ t, x, y });
       const w = c.b(P, L.x, v);
       if (w === null) continue;
-      tmp.forEach(o => L.o.push(o));
-      if (coinsLeft > 0 && L.x >= targets[coins - coinsLeft]) { const cc = c.coin || [Math.max(0, ((w || c.w) - 1) / 2), 2.4]; L.coin(L.x + cc[0], cc[1]); coinsLeft--; }
-      const gap = Math.max(3, Math.round(jl * (1.0 - 0.3 * hard))) + ((w || c.w) >= 2 ? 1 : 0) + Math.floor(r() * 2);
+      tmp.forEach(q => { if (flip) { const ty = flipType(q.t); L.o.push({ t: ty, x: q.x, y: flipY(q.t, q.y) }); } else L.o.push(q); });
+      if (coinsLeft > 0 && L.x >= targets[coins - coinsLeft]) { const cc = c.coin || [Math.max(0, ((w || c.w) - 1) / 2), 2.4]; L.coin(L.x + cc[0], flip ? 8 - cc[1] + 0.5 : cc[1]); coinsLeft--; }
+      const gap = Math.max(gmin, Math.round(jl * (1.0 - 0.3 * hard) * gs)) + ((w || c.w) >= 2 ? 1 : 0) + Math.floor(r() * (o.jit == null ? 2 : o.jit));
       L.x += (w || c.w) + gap;
     }
-    while (coinsLeft-- > 0) { L.coin(L.x - 2, 2.4); }
+    while (coinsLeft-- > 0) { L.coin(L.x - 2, flip ? 6.5 : 2.4); }
     // closed-in ceiling with hanging blocks, so the level feels built rather than open
+    const hang = flip ? 0 : (o.hang == null ? 0.22 : o.hang);
     for (let x = sx0; x < L.x; x++) {
       L.o.push({ t: 'block', x, y: 9 });
-      if (r() < 0.22) { const hg = 1 + Math.floor(r() * 2); for (let k = 1; k <= hg; k++) L.o.push({ t: 'block', x, y: 9 - k }); }
+      if (hang && r() < hang) { const hg = 1 + Math.floor(r() * 2); for (let k = 1; k <= hg; k++) L.o.push({ t: 'block', x, y: 9 - k }); }
     }
   }
 
   // ---- corridors for ship / wave / ufo / swing ----
-  // The corridor opens up at both ends, and walls never move more than one block per column.
-  function corridor(L, mode, len, ch, hard, coins) {
-    const r = L.r, x0 = L.x, cols = len, lead = mode === "wave" ? 18 : 10;
-    let c = ch / 2, dir = 1, seg = 0, hold = 0;
-    const fl = [], ce = [];
+  // The corridor opens up at both ends, and walls never move more than `slope` blocks per column.
+  // shape: cave (random walk), zig (steady zigzag), sine, step (stair steps), flat (long straight with small drift)
+  function corridor(L, mode, len, o) {
+    const r = L.r, x0 = L.x, cols = len, hard = o.hard || 0, ch = o.ch || 4, shape = o.shape || (mode === 'wave' ? 'zig' : 'cave');
+    const lead = mode === 'wave' ? 18 : 10;
+    const slope = (mode === 'wave' && o.mini) ? 2 : 1;
+    const mid = 5, cen = [], chv = [];
+    let c = mid, dir = 1, seg = 0, hold = 0;
+    const amp = o.amp || (mode === 'wave' ? 3 : 2.5), per = o.per || (mode === 'wave' ? 8 : 26);
     for (let i = 0; i < cols; i++) {
-      if (i >= lead && i < cols - lead) {
-        if (mode === 'wave') {
-          if (seg-- <= 0) { dir = -dir; seg = 3 + Math.floor(r() * (4 + hard * 3)); }
-          c += dir;
-        } else if (hold-- <= 0) {
-          hold = (mode === 'ship' ? 3 : 4) + Math.floor(r() * 3) - Math.round(hard * 1.5);
-          if (r() < 0.8) c += (r() < 0.5 ? -1 : 1);
+      const inside = i >= lead && i < cols - lead;
+      if (inside) {
+        if (shape === 'zig') {
+          if (seg-- <= 0) { dir = -dir; seg = (o.seg || 4) + Math.floor(r() * (o.segr == null ? 3 : o.segr)); }
+          c += dir * (o.slope || slope);
+        } else if (shape === 'sine') {
+          c = mid + amp * Math.sin(2 * Math.PI * (i - lead) / per);
+        } else if (shape === 'step') {
+          if (hold-- <= 0) { hold = 6 + Math.floor(r() * 6); c += (r() < 0.5 ? -1 : 1) * (2 + Math.floor(r() * 2)); }
+        } else if (shape === 'flat') {
+          if (hold-- <= 0) { hold = 12 + Math.floor(r() * 10); c += (r() < 0.5 ? -1 : 1); }
+        } else {
+          if (mode === 'wave') { if (seg-- <= 0) { dir = -dir; seg = 3 + Math.floor(r() * (4 + hard * 3)); } c += dir; }
+          else if (hold-- <= 0) { hold = (mode === 'ship' ? 3 : 4) + Math.floor(r() * 3) - Math.round(hard * 1.5); if (r() < 0.8) c += (r() < 0.5 ? -1 : 1); }
         }
-        if (c < ch / 2) { c = ch / 2; dir = 1; } if (c > 10 - ch / 2) { c = 10 - ch / 2; dir = -1; }
-      } else c += Math.max(-1, Math.min(1, ch / 2 - c));
-      fl.push(Math.max(0, Math.min(10 - ch, Math.round(c - ch / 2))));
+        const cc = o.chBreath ? Math.round(ch + o.chBreath * Math.sin(i / 7)) : ch;
+        chv.push(Math.max(2, cc));
+        const hh = chv[i] / 2;
+        if (c < hh) { c = hh; dir = 1; } if (c > 10 - hh) { c = 10 - hh; dir = -1; }
+      } else { chv.push(ch); c += Math.max(-1, Math.min(1, mid - c)); }
+      cen.push(c);
     }
-    for (let i = 1; i < cols; i++) fl[i] = Math.max(fl[i - 1] - 1, Math.min(fl[i - 1] + 1, fl[i]));
-    for (let i = cols - 2; i >= 0; i--) fl[i] = Math.max(fl[i + 1] - 1, Math.min(fl[i + 1] + 1, fl[i]));
-    for (let i = 0; i < cols; i++) ce.push(Math.min(10, fl[i] + ch + Math.max(0, 10 - (fl[i] + ch) - i, 10 - (fl[i] + ch) - (cols - 1 - i))));
-    for (let i = 1; i < cols; i++) ce[i] = Math.max(ce[i - 1] - 1, Math.min(ce[i - 1] + 1, ce[i]));
-    for (let i = cols - 2; i >= 0; i--) ce[i] = Math.max(ce[i + 1] - 1, Math.min(ce[i + 1] + 1, ce[i]));
-    for (let i = 0; i < cols; i++) if (ce[i] < fl[i] + ch) ce[i] = Math.min(10, fl[i] + ch);
+    let fl = [], ce = [];
+    for (let i = 0; i < cols; i++) fl.push(Math.max(0, Math.min(10 - chv[i], Math.round(cen[i] - chv[i] / 2))));
+    const sl = slope;
+    for (let i = 1; i < cols; i++) fl[i] = Math.max(fl[i - 1] - sl, Math.min(fl[i - 1] + sl, fl[i]));
+    for (let i = cols - 2; i >= 0; i--) fl[i] = Math.max(fl[i + 1] - sl, Math.min(fl[i + 1] + sl, fl[i]));
+    for (let i = 0; i < cols; i++) ce.push(Math.min(10, fl[i] + chv[i] + Math.max(0, 10 - (fl[i] + chv[i]) - i, 10 - (fl[i] + chv[i]) - (cols - 1 - i))));
+    for (let i = 1; i < cols; i++) ce[i] = Math.max(ce[i - 1] - sl, Math.min(ce[i - 1] + sl, ce[i]));
+    for (let i = cols - 2; i >= 0; i--) ce[i] = Math.max(ce[i + 1] - sl, Math.min(ce[i + 1] + sl, ce[i]));
+    for (let i = 0; i < cols; i++) if (ce[i] < fl[i] + chv[i]) ce[i] = Math.min(10, fl[i] + chv[i]);
     for (let i = 0; i < cols; i++) {
       for (let y = 0; y < fl[i]; y++) L.o.push({ t: 'block', x: x0 + i, y });
       for (let y = ce[i]; y < 10; y++) L.o.push({ t: 'block', x: x0 + i, y });
     }
     // hazards inside the corridor
-    if (hard > 0.45 && ch >= 4) {
-      for (let i = lead + 4; i < cols - lead - 3; i += 7 + Math.floor(r() * 5)) {
+    const hz = o.spikes == null ? (hard > 0.45 && ch >= 4 ? 1 : 0) : o.spikes;
+    if (hz) {
+      for (let i = lead + 4; i < cols - lead - 3; i += (o.sprd || 7) + Math.floor(r() * 5)) {
         if (fl[i] === fl[i - 1] && fl[i] === fl[i + 1] && ce[i] - fl[i] >= ch) {
           if (r() < 0.5) L.o.push({ t: 'spike', x: x0 + i, y: fl[i] }); else L.o.push({ t: 'spike_down', x: x0 + i, y: ce[i] - 1 });
         }
       }
     }
+    if (o.saws) {
+      for (let i = lead + 6; i < cols - lead - 4; i += o.saws + Math.floor(r() * 4)) {
+        const cy = (fl[i] + ce[i]) / 2 - 0.5;
+        if (ce[i] - fl[i] >= (o.sawMin || 5)) L.o.push({ t: r() < 0.5 ? 'saw_sm' : 'saw', x: x0 + i, y: cy + (r() < 0.5 ? 0.6 : -0.6) });
+      }
+    }
     // coins hug the edge of the corridor
-    for (let k = 1; k <= coins; k++) {
-      let i = Math.floor(lead + (cols - 2 * lead) * (k / (coins + 1)));
-      for (let t = 0; t < 6 && L.o.some(o => o.t.startsWith('spike') && Math.abs(o.x - (x0 + i)) <= 2); t++) i += 3;
+    for (let k = 1; k <= (o.coins || 0); k++) {
+      let i = Math.floor(lead + (cols - 2 * lead) * (k / ((o.coins || 0) + 1)));
+      for (let t = 0; t < 6 && L.o.some(q => (q.t.startsWith('spike') || q.t.startsWith('saw')) && Math.abs(q.x - (x0 + i)) <= 2); t++) i += 3;
       i = Math.min(i, cols - lead - 1);
       L.coin(x0 + i, fl[i] + 0.2);
     }
     L.x = x0 + cols;
   }
 
+  // ---- pillars: open sky with floor and ceiling posts that leave a gap, a flappy-bird style layout ----
+  function pillars(L, mode, len, o, v) {
+    const r = L.r, x0 = L.x, hard = o.hard || 0, gh = o.ch || 5, lead = 12;
+    const sp = o.sp || 9, pw = o.pw || 2, maxSlope = (mode === 'wave' ? (o.mini ? 1.6 : 0.8) : Math.max(0.3, 0.45 * 12.1 / (v || 10.4)));
+    let gc = 5, i = lead; const top = 10;
+    L.x += lead;
+    while (i < len - lead - sp) {
+      const reach = Math.max(1, Math.floor(maxSlope * sp));
+      let nc = gc + Math.round((r() * 2 - 1) * reach);
+      nc = Math.max(Math.ceil(gh / 2), Math.min(top - Math.ceil(gh / 2), nc)); gc = nc;
+      const fh = Math.max(0, Math.round(gc - gh / 2)), cb = Math.min(10, fh + gh);
+      for (let k = 0; k < pw; k++) {
+        for (let y = 0; y < fh; y++) L.o.push({ t: 'block', x: x0 + i + k, y });
+        for (let y = cb; y < 10; y++) L.o.push({ t: 'block', x: x0 + i + k, y });
+      }
+      if (o.tips && fh > 0) L.o.push({ t: 'spike', x: x0 + i + Math.floor(pw / 2), y: fh });
+      if (o.tips && cb < 10) L.o.push({ t: 'spike_down', x: x0 + i + Math.floor(pw / 2), y: cb - 1 });
+      i += pw + sp + Math.floor(r() * (o.spr == null ? 3 : o.spr));
+    }
+    for (let k = 1; k <= (o.coins || 0); k++) L.coin(x0 + Math.floor(len * k / ((o.coins || 0) + 1)), 5);
+    L.x = x0 + len;
+    // floor and ceiling bars so the open sky still feels framed
+    if (o.bars) for (let x = x0; x < x0 + len; x++) L.o.push({ t: 'block', x, y: 9 });
+  }
+
   // ---- ball / spider: spikes on floor and ceiling, flip surfaces between them ----
-  function ballSection(L, mode, len, hard, v, coins) {
-    const r = L.r, end = L.x + len;
+  function ballSection(L, mode, len, hard, v, coins, o) {
+    const r = L.r, end = L.x + len, lay = o.lay || 'spikes';
     const cross = mode === 'ball' ? (v * 0.487) : 1.2;
     let side = 0, n = 0, coinsLeft = coins;
     L.x += 3;
     while (L.x < end) {
+      if (lay === 'towers') {
+        const flip = r() < 0.75; if (flip) side = 1 - side;
+        const h = 2 + Math.floor(r() * 3), wd = 1 + (r() < 0.3 + hard * 0.3 ? 1 : 0);
+        for (let i = 0; i < wd; i++) for (let q = 0; q < h; q++) L.o.push({ t: 'block', x: L.x + i, y: side === 0 ? q : 9 - q });
+        const sp = side === 0 ? { t: 'spike', y: h } : { t: 'spike_down', y: 9 - h };
+        if (r() < 0.5 && h < 5) L.o.push({ t: sp.t, x: L.x, y: sp.y });
+        const gap = (flip ? cross + 2.4 : 2.8) + r() * 2 - hard * (flip ? 1.0 : 0.6);
+        if (coinsLeft > 0 && ++n % 4 === 0) { L.coin(L.x + wd + gap / 2 - 0.5, 4.3); coinsLeft--; }
+        L.x += wd + Math.round(gap);
+        continue;
+      }
       const k = 1 + (r() < 0.35 + hard * 0.2 ? 1 : 0) + (r() < hard * 0.25 ? 1 : 0);
       const flip = r() < 0.7;
       if (flip) side = 1 - side;
       for (let i = 0; i < k; i++) { if (side === 0) L.o.push({ t: 'spike', x: L.x + i, y: 0 }); else L.o.push({ t: 'spike_down', x: L.x + i, y: 9 }); }
-      const gap = (flip ? cross + 2.2 : 2.5) + r() * 2.5 - hard * (flip ? 1.2 : 0.8);
+      if (lay === 'saws' && r() < 0.5) L.o.push({ t: 'saw_sm', x: L.x + k + 1, y: side === 0 ? 4.5 : 3.5 });
+      const gap = (flip ? cross + 2.2 : 2.5) + r() * 2.5 - hard * (flip ? 1.2 : 0.8) + (o.slack || 0);
       if (coinsLeft > 0 && ++n % 4 === 0) { L.coin(L.x + k + gap / 2 - 0.5, 4.3); coinsLeft--; }
       L.x += k + Math.round(gap);
     }
@@ -1209,66 +1303,79 @@ const LevelGen = (() => {
     const L = { o: [], x: 14, r: mkRng(spec.seed), coinN: 0 };
     L.coin = (x, y) => { if (L.coinN < 3) L.o.push({ t: 'coin', x: Math.round(x), y, ci: L.coinN++ }); };
     const P = (t, x, y, tall) => { const o = { t, x, y }; if (tall) o.tall = true; L.o.push(o); };
-    let mode = spec.sections[0].mode === 'cube' ? 'cube' : spec.sections[0].mode, speed = spec.speed0 || 1;
-    const startMode = mode;
-    const total = spec.sections.length;
-    const perSec = spec.coins || [1, 1, 1];
+    let mode = spec.sections[0].mode, speed = spec.speed0 || 1, mini = false, mirror = false;
+    const startMode = mode, total = spec.sections.length, secs = [];
     let coinPlan = [];
     for (let i = 0; i < 3; i++) coinPlan.push(Math.min(total - 1, Math.floor((i + 0.6) * total / 3)));
     spec.sections.forEach((sec, si) => {
+      L.r = mkRng(hash(spec.seed, si + 1, sec.v));
       const coins = coinPlan.filter(k => k === si).length;
+      const xStart = L.x;
       if (si > 0 && sec.mode !== mode) { P('portal_' + sec.mode, L.x, 0, true); mode = sec.mode; L.x += 8; }
       if (sec.speed && sec.speed !== speed) { P('speed_' + sec.speed, L.x, 0, true); speed = sec.speed; L.x += 6; }
+      if (!!sec.mini !== mini) { P(sec.mini ? 'size_mini' : 'size_norm', L.x, 0, true); mini = !!sec.mini; L.x += 6; }
+      if (!!sec.mirror !== mirror) { P(sec.mirror ? 'mirror_on' : 'mirror_off', L.x, 0, true); mirror = !!sec.mirror; L.x += 4; }
       const v = SPD[speed];
-      if (mode === 'cube') cubeSection(L, sec.len, sec.hard || 0, v, speed, coins);
-      else if (mode === 'ball' || mode === 'spider') ballSection(L, mode, sec.len, sec.hard || 0, v, coins);
-      else { L.x += 0; corridor(L, mode, sec.len, sec.ch || 4, sec.hard || 0, coins); L.x += 4; }
+      const o = Object.assign({}, sec, { mini });
+      if (sec.flip && mode === 'cube') { P('grav_down', L.x, 0, true); L.x += Math.round(10 + v * 0.4); }
+      if (mode === 'cube') cubeSection(L, sec.len, sec.hard || 0, v, speed, coins, o);
+      else if (mode === 'ball' || mode === 'spider') ballSection(L, mode, sec.len, sec.hard || 0, v, coins, o);
+      else if (sec.shape === 'pillars') { pillars(L, mode, sec.len, Object.assign({ coins }, o), v); L.x += 4; }
+      else { corridor(L, mode, sec.len, Object.assign({ coins }, o)); L.x += 4; }
+      if (sec.flip && mode === 'cube') { L.x += 2; P('grav_up', L.x, 0, true); L.x += Math.round(10 + v * 0.4); }
       // clear runway before the next portal or the finish
       L.x += (mode === 'cube' ? 6 : 4) + (sec.tail || 0);
+      secs.push([xStart, L.x]);
     });
     P('finish', L.x + 6, 0);
-    // anything resting on a slab must sit on top of it
-    return { objects: L.o, startMode, startSpeed: spec.speed0 || 1 };
+    return { objects: L.o, startMode, startSpeed: spec.speed0 || 1, secs };
   }
   return { build, CUBE, SPD, mkRng, fit };
 })();
 
-// ---- Official levels: 16 of them, getting harder. Coins unlock the later ones. ----
+// ---- Official levels: 22 of them, ranked like Geometry Dash (Easy, Normal, Hard, Harder, Insane, then the Demon tiers). ----
+// Coins unlock the demons. Every level is generated from a spec, then play-tested offline by a bot (60 and 144 fps).
 const COIN_UNLOCK = [];   // filled below: only DEMON levels are locked
-const LV = (id, name, diff, col, stars, bpm, themeKey, spec) => beatSnapLevel(Object.assign(
-  { id, name, diff, diffColor: col, stars, bpm, theme: themeKey, themeKey, song: themeKey, bg1: THEMES[themeKey % THEMES.length].bg1, bg2: THEMES[themeKey % THEMES.length].bg2, ground: THEMES[themeKey % THEMES.length].ground, accent: THEMES[themeKey % THEMES.length].accent },
-  LevelGen.build(spec)));
-const C = (len, hard) => ({ mode: 'cube', len, hard });
-const OFFICIAL_LEVELS = [
-  LV('neon_start',     'Neon Start',     'EASY',   '#00e5ff', 2, 125, 0, { seed: 101, sections: [C(170, 0.05)] }),
-  LV('gravity_well',   'Gravity Well',   'NORMAL', '#22c55e', 3, 128, 1, { seed: 202, sections: [C(90, 0.2), { mode: 'ball', len: 70, hard: 0.15 }, C(60, 0.25)] }),
-  LV('prism_velocity', 'Prism Velocity', 'NORMAL', '#84cc16', 4, 132, 2, { seed: 303, sections: [C(90, 0.25), { mode: 'ship', len: 80, ch: 5, hard: 0.1 }, C(80, 0.3)] }),
-  LV('ember_run',      'Ember Run',      'HARD',   '#f59e0b', 5, 138, 3, { seed: 404, sections: [C(100, 0.4), { mode: 'ship', len: 80, ch: 5, hard: 0.3 }, { mode: 'cube', len: 100, hard: 0.4, speed: 2 }] }),
-  LV('static_bloom',   'Static Bloom',   'HARD',   '#5eead4', 5, 134, 6, { seed: 505, sections: [C(90, 0.4), { mode: 'wave', len: 80, ch: 5, hard: 0.3 }, C(90, 0.45)] }),
-  LV('quantum_shift',  'Quantum Shift',  'HARD',   '#fb923c', 6, 142, 5, { seed: 606, sections: [C(90, 0.45), { mode: 'ufo', len: 80, ch: 6, hard: 0.3 }, { mode: 'cube', len: 100, hard: 0.45, speed: 2 }] }),
-  LV('hollow_circuit', 'Hollow Circuit', 'HARD',   '#e2e8f0', 6, 150, 7, { seed: 707, sections: [C(70, 0.5), { mode: 'spider', len: 80, hard: 0.4 }, { mode: 'ship', len: 80, ch: 4, hard: 0.4 }] }),
-  LV('void_rush',      'Void Rush',      'INSANE', '#d946ef', 7, 140, 2, { seed: 808, sections: [C(110, 0.55), { mode: 'ship', len: 90, ch: 4, hard: 0.5 }, { mode: 'cube', len: 110, hard: 0.55, speed: 2 }] }),
-  LV('crimson_edge',   'Crimson Edge',   'INSANE', '#fb7185', 7, 148, 4, { seed: 909, speed0: 2, sections: [C(110, 0.6), { mode: 'wave', len: 90, ch: 5, hard: 0.5 }, C(100, 0.6)] }),
-  LV('neon_abyss',     'Neon Abyss',     'INSANE', '#22d3ee', 8, 156, 0, { seed: 1010, sections: [C(110, 0.65), { mode: 'swing', len: 80, ch: 5, hard: 0.5 }, { mode: 'ball', len: 90, hard: 0.6, speed: 2 }, C(80, 0.65)] }),
-  LV('pulse_gauntlet', 'Pulse Gauntlet', 'INSANE', '#ef4444', 8, 156, 4, { seed: 1111, speed0: 2, sections: [C(120, 0.7), { mode: 'ship', len: 90, ch: 4, hard: 0.6 }, C(110, 0.7)] }),
-  LV('solar_flare',    'Solar Flare',    'INSANE', '#fbbf24', 9, 150, 5, { seed: 1212, sections: [C(120, 0.75), { mode: 'ufo', len: 80, ch: 5, hard: 0.6 }, { mode: 'wave', len: 80, ch: 5, hard: 0.6 }, C(90, 0.75)] }),
-  LV('glitch_garden',  'Glitch Garden',  'DEMON',  '#a3e635', 9, 160, 1, { seed: 1313, speed0: 2, sections: [C(130, 0.8), { mode: 'spider', len: 90, hard: 0.7 }, C(130, 0.8)] }),
-  LV('iron_horizon',   'Iron Horizon',   'DEMON',  '#94a3b8', 10, 162, 7, { seed: 1414, speed0: 2, sections: [C(90, 0.8), { mode: 'ship', len: 100, ch: 4, hard: 0.75 }, C(110, 0.85)] }),
-  LV('echo_chamber',   'Echo Chamber',   'DEMON',  '#c084fc', 10, 165, 2, { seed: 1515, sections: [C(120, 0.85), { mode: 'wave', len: 90, ch: 4, hard: 0.7 }, { mode: 'swing', len: 80, ch: 4, hard: 0.7 }, { mode: 'cube', len: 120, hard: 0.85, speed: 2 }] }),
-  LV('final_pulse',    'Final Pulse',    'DEMON',  '#f0abfc', 10, 170, 7, { seed: 1616, speed0: 2, sections: [C(130, 0.9), { mode: 'ship', len: 100, ch: 3, hard: 0.85 }, { mode: 'ball', len: 100, hard: 0.8 }, { mode: 'cube', len: 140, hard: 0.95, speed: 3 }] }),
-  LV('bloodbath',      'Bloodbath',      'DEMON',  '#ff1744', 10, 175, 0, { seed: 1717, speed0: 2, sections: [C(120, 0.9), { mode: 'ship', len: 100, ch: 3, hard: 0.9 }, { mode: 'cube', len: 120, hard: 0.95, speed: 3 }, { mode: 'wave', len: 90, ch: 4, hard: 0.85 }, { mode: 'ball', len: 90, hard: 0.85, speed: 2 }, C(110, 1)] }),
-  LV('bloodlust',      'Bloodlust',      'DEMON',  '#ff6d00', 10, 172, 0, { seed: 1818, speed0: 2, sections: [C(100, 0.9), { mode: 'spider', len: 90, hard: 0.85 }, { mode: 'ship', len: 90, ch: 3, hard: 0.9 }, { mode: 'cube', len: 120, hard: 0.95, speed: 3 }, { mode: 'swing', len: 80, ch: 4, hard: 0.8, speed: 2 }, C(100, 1)] }),
-  LV('sonic_wave',     'Sonic Wave',     'DEMON',  '#40c4ff', 10, 180, 0, { seed: 1919, sections: [C(90, 0.85), { mode: 'wave', len: 110, ch: 5, hard: 0.85, speed: 2 }, { mode: 'cube', len: 90, hard: 0.9, speed: 3 }, { mode: 'wave', len: 110, ch: 4, hard: 0.9 }, { mode: 'cube', len: 90, hard: 0.85, speed: 4 }, { mode: 'wave', len: 100, ch: 4, hard: 0.9, speed: 3 }] }),
-  LV('deadlocked',     'Deadlocked',     'DEMON',  '#b388ff', 10, 168, 0, { seed: 2020, speed0: 2, sections: [C(110, 0.9), { mode: 'ufo', len: 90, ch: 5, hard: 0.8 }, { mode: 'ship', len: 90, ch: 3, hard: 0.9, speed: 2 }, { mode: 'spider', len: 80, hard: 0.85 }, { mode: 'cube', len: 120, hard: 0.95, speed: 3 }] }),
-  LV('clubstep',       'Clubstep',       'DEMON',  '#ff4fd8', 10, 178, 0, { seed: 2121, speed0: 2, sections: [{ mode: 'ball', len: 100, hard: 0.85 }, C(90, 0.9), { mode: 'spider', len: 100, hard: 0.9 }, { mode: 'ball', len: 90, hard: 0.95, speed: 3 }, { mode: 'cube', len: 110, hard: 1, speed: 3 }] }),
-  LV('nine_circles',   'Nine Circles',   'DEMON',  '#ff8a80', 10, 176, 0, { seed: 2222, sections: [C(90, 0.9), { mode: 'ship', len: 80, ch: 3, hard: 0.9 }, { mode: 'wave', len: 80, ch: 4, hard: 0.9 }, { mode: 'ufo', len: 80, ch: 5, hard: 0.85 }, { mode: 'swing', len: 80, ch: 4, hard: 0.85 }, { mode: 'spider', len: 80, hard: 0.9 }, { mode: 'ball', len: 80, hard: 0.9 }, { mode: 'cube', len: 100, hard: 0.95, speed: 2 }, { mode: 'cube', len: 120, hard: 1, speed: 3 }] })
-];
-{ let dn = 0;   // each level gets its own song and colour theme; demons unlock with coins, everything else is open
-  OFFICIAL_LEVELS.forEach((l, i) => {
-    const k = i % THEMES.length, th = THEMES[k];
-    Object.assign(l, { themeKey: k, theme: k, song: i % SONGS.length, bg1: th.bg1, bg2: th.bg2, ground: th.ground, accent: th.accent });
-    COIN_UNLOCK[i] = l.diff === 'DEMON' ? 2 + (dn++) : 0;   // was 5, 8, 11 ...
+const OFFICIAL_SPECS = [{"id":"neon_start","name":"Neon Start","diff":"EASY","tier":"EASY","col":"#00e5ff","stars":2,"bpm":125,"theme":0,"song":0,"seed":101,"deco":"grid","speed0":1,"sections":[{"mode":"cube","len":230,"hard":0.05,"w":{"block":1.4},"gap":1.2,"gmin":3,"v":0},{"mode":"ship","len":135,"ch":7,"hard":0,"shape":"cave","spikes":0,"sprd":9,"v":0},{"mode":"cube","len":189,"hard":0.12,"w":{"pad":1.5,"block":1},"gap":1.2,"gmin":3,"v":0},{"mode":"ship","len":122,"ch":7,"hard":0,"shape":"sine","amp":1.8,"per":36,"spikes":0,"sprd":9,"v":0},{"mode":"cube","len":149,"hard":0.18,"gap":1.2,"gmin":3,"v":0}]},{"id":"gravity_well","name":"Gravity Well","diff":"NORMAL","tier":"NORMAL","col":"#22c55e","stars":3,"bpm":128,"theme":2,"song":1,"seed":202,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":135,"hard":0.15,"w":{"pad":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"cube","len":122,"hard":0.2,"flip":true,"gap":1.1,"gmin":3,"v":0},{"mode":"ball","len":108,"hard":0.15,"slack":0.5,"v":0},{"mode":"cube","len":122,"hard":0.25,"w":{"orb":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"ball","len":95,"hard":0.2,"lay":"towers","slack":0.5,"v":0},{"mode":"cube","len":108,"hard":0.25,"flip":true,"gap":1.1,"gmin":3,"v":0},{"mode":"cube","len":95,"hard":0.28,"gap":1.1,"gmin":3,"v":0}]},{"id":"prism_velocity","name":"Prism Velocity","diff":"NORMAL","tier":"NORMAL","col":"#84cc16","stars":4,"bpm":132,"theme":11,"song":2,"seed":303,"deco":"crystal","speed0":1,"sections":[{"mode":"cube","len":122,"hard":0.25,"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":108,"ch":6,"hard":0.1,"shape":"pillars","sp":10,"sprd":8,"v":0},{"mode":"cube","len":122,"hard":0.3,"speed":2,"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":108,"ch":5,"hard":0.15,"shape":"cave","sprd":8,"v":0},{"mode":"cube","len":135,"hard":0.35,"w":{"saw":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":81,"ch":5,"hard":0.1,"shape":"sine","amp":2.2,"sprd":8,"v":0},{"mode":"cube","len":95,"hard":0.35,"speed":1,"gap":1.1,"gmin":3,"v":0}]},{"id":"ember_run","name":"Ember Run","diff":"HARD","tier":"HARD","col":"#f59e0b","stars":5,"bpm":138,"theme":3,"song":3,"seed":404,"deco":"thorns","speed0":1,"sections":[{"mode":"cube","len":145,"hard":0.4,"w":{"saw":2},"gap":1,"gmin":3,"v":0},{"mode":"ship","len":116,"ch":5,"hard":0.3,"shape":"step","sprd":7,"v":0},{"mode":"cube","len":145,"hard":0.42,"speed":2,"w":{"saw":2},"gap":1,"gmin":3,"v":0},{"mode":"ship","len":102,"ch":5,"hard":0.35,"shape":"pillars","sp":9,"tips":true,"sprd":7,"v":0},{"mode":"cube","len":131,"hard":0.45,"speed":2,"gap":1,"gmin":3,"v":0}]},{"id":"static_bloom","name":"Static Bloom","diff":"HARD","tier":"HARD","col":"#5eead4","stars":5,"bpm":134,"theme":6,"song":4,"seed":505,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":131,"hard":0.4,"w":{"orb":2,"pad":1},"gap":1,"gmin":3,"v":0},{"mode":"wave","len":116,"ch":6,"hard":0.2,"shape":"zig","seg":5,"sprd":7,"v":0},{"mode":"cube","len":116,"hard":0.42,"gap":1,"gmin":3,"v":0},{"mode":"wave","len":102,"ch":5,"hard":0.3,"shape":"sine","amp":2.5,"per":22,"sprd":7,"v":0},{"mode":"cube","len":131,"hard":0.45,"w":{"orb":2},"gap":1,"gmin":3,"v":0}]},{"id":"quantum_shift","name":"Quantum Shift","diff":"HARDER","tier":"HARDER","col":"#fb923c","stars":6,"bpm":142,"theme":19,"song":5,"seed":606,"deco":"hex","speed0":1,"sections":[{"mode":"cube","len":120,"hard":0.45,"gap":0.95,"gmin":3,"v":0},{"mode":"ufo","len":120,"ch":6,"hard":0.3,"shape":"cave","sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.5,"speed":2,"mini":true,"gap":0.95,"gmin":3,"v":0},{"mode":"ufo","len":120,"ch":5,"hard":0.35,"shape":"pillars","sp":9,"speed":2,"sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.5,"speed":2,"w":{"pad":2,"orb":1.5},"gap":0.95,"gmin":3,"v":0}]},{"id":"hollow_circuit","name":"Hollow Circuit","diff":"HARDER","tier":"HARDER","col":"#e2e8f0","stars":7,"bpm":150,"theme":7,"song":6,"seed":707,"deco":"circuit","speed0":1,"sections":[{"mode":"cube","len":105,"hard":0.5,"gap":0.95,"gmin":3,"v":0},{"mode":"spider","len":120,"hard":0.4,"lay":"towers","slack":0,"v":0},{"mode":"ship","len":120,"ch":4,"hard":0.4,"shape":"flat","spikes":1,"sprd":6,"v":0},{"mode":"cube","len":120,"hard":0.55,"w":{"block":2},"gap":0.95,"gmin":3,"v":0},{"mode":"spider","len":105,"hard":0.45,"slack":0,"v":0},{"mode":"ship","len":105,"ch":4,"hard":0.45,"shape":"step","sprd":6,"v":0}]},{"id":"void_rush","name":"Void Rush","diff":"HARDER","tier":"HARDER","col":"#d946ef","stars":7,"bpm":140,"theme":18,"song":7,"seed":808,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":165,"hard":0.5,"speed":2,"gap":0.95,"gmin":3,"v":0},{"mode":"ship","len":135,"ch":4,"hard":0.45,"shape":"cave","sprd":6,"v":0},{"mode":"cube","len":165,"hard":0.55,"speed":3,"gap":0.95,"gmin":3,"v":0},{"mode":"ship","len":105,"ch":5,"hard":0.4,"shape":"pillars","sp":11,"sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.55,"gap":0.95,"gmin":3,"v":0}]},{"id":"crimson_edge","name":"Crimson Edge","diff":"INSANE","tier":"INSANE","col":"#fb7185","stars":8,"bpm":148,"theme":4,"song":8,"seed":909,"deco":"thorns","speed0":2,"sections":[{"mode":"cube","len":171,"hard":0.72,"w":{"saw":1.5},"gap":0.88,"gmin":3,"v":2},{"mode":"wave","len":140,"ch":4,"hard":0.7,"shape":"zig","seg":3,"segr":2,"sprd":5,"v":0},{"mode":"cube","len":140,"hard":0.74,"w":{"orb":1.5},"gap":0.88,"gmin":3,"v":0},{"mode":"wave","len":124,"ch":4,"hard":0.7,"shape":"sine","amp":2.5,"per":18,"sprd":5,"v":0},{"mode":"cube","len":124,"hard":0.78,"gap":0.88,"gmin":3,"v":1}]},{"id":"neon_abyss","name":"Neon Abyss","diff":"INSANE","tier":"INSANE","col":"#22d3ee","stars":8,"bpm":156,"theme":13,"song":9,"seed":1010,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":171,"hard":0.65,"gap":0.88,"gmin":3,"v":0},{"mode":"swing","len":124,"ch":5,"hard":0.5,"shape":"cave","sprd":5,"saws":16,"v":0},{"mode":"ball","len":140,"hard":0.6,"speed":2,"lay":"saws","slack":0,"v":0},{"mode":"cube","len":124,"hard":0.65,"mini":true,"gap":0.88,"gmin":3,"v":0},{"mode":"swing","len":109,"ch":4,"hard":0.55,"shape":"sine","sprd":5,"v":0},{"mode":"cube","len":109,"hard":0.68,"gap":0.88,"gmin":3,"v":0}]},{"id":"pulse_gauntlet","name":"Pulse Gauntlet","diff":"INSANE","tier":"INSANE","col":"#ef4444","stars":9,"bpm":156,"theme":20,"song":10,"seed":1111,"deco":"circuit","speed0":2,"sections":[{"mode":"cube","len":186,"hard":0.7,"gap":0.88,"gmin":3,"v":2},{"mode":"ship","len":140,"ch":4,"hard":0.6,"shape":"flat","sprd":5,"v":0},{"mode":"cube","len":171,"hard":0.72,"w":{"pad":1.5,"orb":1.5},"gap":0.88,"gmin":3,"v":2},{"mode":"ship","len":124,"ch":4,"hard":0.65,"shape":"pillars","sp":8,"sprd":5,"v":0},{"mode":"cube","len":140,"hard":0.75,"gap":0.88,"gmin":3,"v":0}]},{"id":"solar_flare","name":"Solar Flare","diff":"INSANE","tier":"INSANE","col":"#fbbf24","stars":9,"bpm":150,"theme":5,"song":11,"seed":1212,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":186,"hard":0.75,"w":{"saw":1.5},"gap":0.88,"gmin":3,"v":0},{"mode":"ufo","len":124,"ch":5,"hard":0.6,"shape":"pillars","sp":9,"sprd":5,"saws":16,"v":0},{"mode":"wave","len":124,"ch":5,"hard":0.6,"shape":"zig","seg":3,"sprd":5,"v":0},{"mode":"cube","len":140,"hard":0.75,"speed":2,"mirror":true,"gap":0.88,"gmin":3,"v":1},{"mode":"ufo","len":109,"ch":5,"hard":0.65,"shape":"cave","mirror":false,"sprd":5,"saws":16,"v":0}]},{"id":"glitch_garden","name":"Glitch Garden","diff":"DEMON","tier":"EASY DEMON","col":"#a3e635","stars":10,"bpm":160,"theme":8,"song":12,"seed":1313,"deco":"glitch","speed0":2,"sections":[{"mode":"cube","len":202,"hard":0.8,"mirror":true,"gap":0.82,"gmin":2,"v":1},{"mode":"spider","len":140,"hard":0.7,"lay":"towers","mirror":false,"slack":0,"v":0},{"mode":"cube","len":202,"hard":0.8,"flip":true,"gap":0.82,"gmin":2,"v":0},{"mode":"ball","len":124,"hard":0.75,"slack":0,"v":0},{"mode":"cube","len":155,"hard":0.82,"gap":0.82,"gmin":2,"v":0}]},{"id":"clubstep","name":"Clubstep","diff":"DEMON","tier":"EASY DEMON","col":"#ff4fd8","stars":10,"bpm":178,"theme":12,"song":20,"seed":2121,"deco":"monsters","speed0":2,"sections":[{"mode":"cube","len":186,"hard":0.7,"w":{"spike":1.5,"orb":1.3},"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":109,"ch":4,"hard":0.55,"shape":"cave","sprd":5,"v":0},{"mode":"cube","len":155,"hard":0.75,"w":{"block":1.5},"gap":0.82,"gmin":2,"v":3},{"mode":"ball","len":109,"hard":0.6,"slack":0,"v":0},{"mode":"ufo","len":109,"ch":5,"hard":0.55,"shape":"cave","sprd":5,"saws":15,"v":0},{"mode":"cube","len":140,"hard":0.78,"w":{"pad":1.5},"gap":0.82,"gmin":2,"v":1},{"mode":"wave","len":124,"ch":5,"hard":0.6,"shape":"zig","sprd":5,"v":0},{"mode":"cube","len":171,"hard":0.82,"speed":3,"gap":0.82,"gmin":2,"v":0}]},{"id":"iron_horizon","name":"Iron Horizon","diff":"DEMON","tier":"MEDIUM DEMON","col":"#94a3b8","stars":10,"bpm":162,"theme":15,"song":13,"seed":1414,"deco":"circuit","speed0":2,"sections":[{"mode":"cube","len":144,"hard":0.8,"w":{"block":2,"saw":1},"gap":0.78,"gmin":2,"v":1},{"mode":"ship","len":160,"ch":4,"hard":0.75,"shape":"step","sprd":4,"v":0},{"mode":"cube","len":176,"hard":0.85,"w":{"block":2},"gap":0.78,"gmin":2,"v":5},{"mode":"ship","len":128,"ch":4,"hard":0.8,"shape":"flat","spikes":1,"sprd":4,"v":0},{"mode":"cube","len":144,"hard":0.85,"speed":3,"gap":0.78,"gmin":2,"v":0}]},{"id":"deadlocked","name":"Deadlocked","diff":"DEMON","tier":"MEDIUM DEMON","col":"#b388ff","stars":10,"bpm":168,"theme":14,"song":19,"seed":2020,"deco":"hex","speed0":2,"sections":[{"mode":"cube","len":32,"hard":0.3,"gap":0.78,"gmin":2,"v":0},{"mode":"wave","len":112,"ch":4,"hard":0.6,"mini":true,"shape":"zig","sprd":4,"v":0},{"mode":"cube","len":144,"hard":0.8,"mini":false,"speed":2,"gap":0.78,"gmin":2,"v":0},{"mode":"ship","len":128,"ch":3,"hard":0.75,"mini":true,"shape":"cave","sprd":4,"v":0},{"mode":"ball","len":112,"hard":0.7,"slack":0,"v":0},{"mode":"ufo","len":128,"ch":5,"hard":0.7,"shape":"pillars","sp":9,"sprd":4,"saws":13,"v":0},{"mode":"spider","len":112,"hard":0.75,"slack":0,"v":0},{"mode":"wave","len":128,"ch":4,"hard":0.75,"speed":3,"shape":"zig","sprd":4,"v":0},{"mode":"cube","len":128,"hard":0.85,"speed":4,"gap":0.78,"gmin":2,"v":0},{"mode":"ship","len":112,"ch":4,"hard":0.8,"speed":3,"shape":"flat","sprd":4,"v":0}]},{"id":"echo_chamber","name":"Echo Chamber","diff":"DEMON","tier":"HARD DEMON","col":"#c084fc","stars":10,"bpm":165,"theme":1,"song":14,"seed":1515,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":192,"hard":0.85,"gap":0.74,"gmin":2,"v":3},{"mode":"wave","len":144,"ch":4,"hard":0.7,"shape":"zig","seg":3,"segr":2,"sprd":4,"v":0},{"mode":"swing","len":128,"ch":4,"hard":0.7,"shape":"sine","sprd":4,"v":0},{"mode":"cube","len":192,"hard":0.85,"speed":2,"w":{"orb":2},"gap":0.74,"gmin":2,"v":0},{"mode":"ufo","len":128,"ch":5,"hard":0.75,"shape":"pillars","sp":9,"sprd":4,"saws":12,"v":0},{"mode":"cube","len":128,"hard":0.88,"speed":2,"gap":0.74,"gmin":2,"v":1}]},{"id":"nine_circles","name":"Nine Circles","diff":"DEMON","tier":"HARD DEMON","col":"#ff8a80","stars":10,"bpm":176,"theme":21,"song":21,"seed":2222,"deco":"circles","speed0":1,"sections":[{"mode":"cube","len":160,"hard":0.7,"speed":2,"gap":0.74,"gmin":2,"v":5},{"mode":"ship","len":112,"ch":4,"hard":0.6,"shape":"sine","sprd":4,"v":0},{"mode":"ufo","len":112,"ch":5,"hard":0.6,"shape":"cave","sprd":4,"saws":12,"v":0},{"mode":"wave","len":256,"ch":5,"hard":0.8,"shape":"zig","seg":3,"segr":2,"saws":14,"sprd":4,"v":0},{"mode":"ball","len":96,"hard":0.65,"slack":0,"v":0},{"mode":"cube","len":160,"hard":0.8,"gap":0.74,"gmin":2,"v":0},{"mode":"wave","len":160,"ch":4,"hard":0.8,"mini":true,"shape":"zig","seg":3,"sprd":4,"v":0},{"mode":"cube","len":144,"hard":0.85,"speed":3,"gap":0.74,"gmin":2,"v":0}]},{"id":"final_pulse","name":"Final Pulse","diff":"DEMON","tier":"INSANE DEMON","col":"#f0abfc","stars":10,"bpm":170,"theme":10,"song":15,"seed":1616,"deco":"stars","speed0":2,"sections":[{"mode":"cube","len":215,"hard":0.9,"gap":0.7,"gmin":2,"v":3},{"mode":"ship","len":165,"ch":3,"hard":0.85,"shape":"cave","sprd":4,"v":0},{"mode":"ball","len":165,"hard":0.8,"slack":0,"v":0},{"mode":"cube","len":231,"hard":0.95,"speed":3,"gap":0.7,"gmin":2,"v":0},{"mode":"wave","len":149,"ch":4,"hard":0.85,"speed":2,"shape":"zig","sprd":4,"v":0},{"mode":"ufo","len":132,"ch":5,"hard":0.85,"shape":"pillars","sp":8,"sprd":4,"saws":10,"v":0},{"mode":"cube","len":182,"hard":0.95,"speed":3,"gap":0.7,"gmin":2,"v":0}]},{"id":"bloodbath","name":"Bloodbath","diff":"DEMON","tier":"EXTREME DEMON","col":"#ff1744","stars":10,"bpm":175,"theme":16,"song":16,"seed":1717,"deco":"hell","speed0":2,"sections":[{"mode":"cube","len":105,"hard":0.5,"gap":0.64,"gmin":2,"v":0},{"mode":"ship","len":210,"ch":3,"hard":0.85,"shape":"flat","gap":0.9,"sprd":3,"v":0},{"mode":"wave","len":158,"ch":4,"hard":0.9,"shape":"zig","seg":3,"segr":2,"sprd":3,"v":0},{"mode":"ship","len":193,"ch":3,"hard":0.9,"shape":"step","sprd":3,"v":1},{"mode":"ball","len":140,"hard":0.85,"lay":"saws","slack":0,"v":0},{"mode":"ufo","len":158,"ch":5,"hard":0.85,"shape":"pillars","sp":8,"tips":true,"sprd":3,"saws":9,"v":0},{"mode":"wave","len":140,"ch":4,"hard":0.9,"mini":true,"shape":"zig","speed":3,"sprd":3,"v":0},{"mode":"ship","len":210,"ch":3,"hard":0.95,"shape":"flat","speed":3,"spikes":1,"sprd":3,"v":0},{"mode":"cube","len":175,"hard":0.95,"speed":2,"gap":0.64,"gmin":2,"v":1},{"mode":"ship","len":175,"ch":3,"hard":0.95,"shape":"cave","sprd":3,"v":0}]},{"id":"bloodlust","name":"Bloodlust","diff":"DEMON","tier":"EXTREME DEMON","col":"#ff6d00","stars":10,"bpm":172,"theme":17,"song":17,"seed":1818,"deco":"hell","speed0":2,"sections":[{"mode":"cube","len":123,"hard":0.6,"gap":0.64,"gmin":2,"v":2},{"mode":"ship","len":228,"ch":3,"hard":0.9,"shape":"flat","sprd":3,"v":0},{"mode":"wave","len":175,"ch":4,"hard":0.9,"shape":"zig","seg":3,"segr":2,"sprd":3,"v":0},{"mode":"spider","len":140,"hard":0.85,"lay":"towers","slack":0,"v":0},{"mode":"ship","len":193,"ch":3,"hard":0.95,"shape":"step","sprd":3,"v":2},{"mode":"ufo","len":158,"ch":5,"hard":0.9,"shape":"pillars","sp":8,"tips":true,"sprd":3,"saws":9,"v":0},{"mode":"swing","len":140,"ch":4,"hard":0.9,"shape":"cave","sprd":3,"v":0},{"mode":"wave","len":158,"ch":4,"hard":0.95,"mini":true,"shape":"zig","speed":3,"sprd":3,"v":0},{"mode":"cube","len":193,"hard":0.98,"speed":3,"gap":0.64,"gmin":2,"v":1},{"mode":"ship","len":210,"ch":3,"hard":0.95,"shape":"flat","speed":3,"sprd":3,"v":0},{"mode":"ball","len":158,"hard":0.9,"speed":2,"slack":0,"v":0}]},{"id":"sonic_wave","name":"Sonic Wave","diff":"DEMON","tier":"EXTREME DEMON","col":"#40c4ff","stars":10,"bpm":180,"theme":9,"song":18,"seed":1919,"deco":"circles","speed0":1,"sections":[{"mode":"cube","len":158,"hard":0.85,"gap":0.64,"gmin":2,"v":0},{"mode":"wave","len":210,"ch":5,"hard":0.9,"shape":"zig","seg":3,"segr":2,"speed":2,"saws":12,"sprd":3,"v":0},{"mode":"cube","len":158,"hard":0.9,"speed":3,"gap":0.64,"gmin":2,"v":0},{"mode":"wave","len":193,"ch":4,"hard":0.95,"shape":"zig","seg":3,"segr":2,"saws":12,"sprd":3,"v":0},{"mode":"cube","len":158,"hard":0.9,"speed":4,"gap":0.64,"gmin":2,"v":1},{"mode":"wave","len":175,"ch":4,"hard":0.95,"mini":true,"shape":"zig","seg":3,"speed":3,"sprd":3,"v":0},{"mode":"cube","len":140,"hard":0.95,"speed":3,"gap":0.64,"gmin":2,"v":0},{"mode":"wave","len":193,"ch":4,"hard":0.98,"shape":"zig","seg":3,"segr":2,"speed":3,"saws":12,"sprd":3,"v":0}]}];
+// Scenery per level: [type, every [min,max] columns, rows [min,max], scale [min,max], opacity, angle]
+const DECO_STYLES = {
+  grid:     [['d_grid', [3, 6], [1, 8], [1.6, 2.6], .13], ['d_sparkle', [6, 10], [3, 9], [.4, .8], .5]],
+  rings:    [['d_ring', [4, 8], [2, 8], [1.2, 2.6], .22], ['d_circle', [6, 11], [3, 8], [.5, 1.2], .2]],
+  crystal:  [['d_crystal', [5, 9], [0, 0], [1, 1.7], .5], ['d_diamond', [5, 9], [3, 8], [.8, 1.6], .2]],
+  thorns:   [['d_thorn_big', [4, 7], [0, 0], [1, 1.4], .55], ['d_thorn', [5, 9], [9, 9], [1, 1.3], .45, 180]],
+  stars:    [['d_star', [3, 6], [3, 9], [.3, .7], .55], ['d_sparkle', [3, 5], [2, 9], [.3, .8], .5]],
+  hex:      [['d_hex', [4, 8], [2, 8], [1, 2.2], .2], ['d_hex', [7, 12], [4, 7], [.5, 1], .35]],
+  circuit:  [['d_bar_h', [4, 8], [1, 8], [1.2, 2.2], .25], ['d_bar_v', [5, 9], [1, 8], [1, 2], .22], ['d_circle', [6, 10], [1, 8], [.4, .7], .4]],
+  glitch:   [['d_zig', [4, 7], [1, 8], [1, 2], .3], ['d_arrow', [5, 9], [1, 8], [.7, 1.3], .3, 'rand']],
+  monsters: [['d_thorn_big', [3, 5], [0, 0], [1.2, 1.7], .6], ['d_cross', [6, 10], [2, 8], [1.4, 2.4], .18, 45], ['d_tri', [6, 10], [3, 8], [1, 2], .2]],
+  circles:  [['d_ring', [3, 5], [2, 8], [2, 4.2], .2], ['d_circle', [4, 8], [3, 7], [1.4, 3], .12]],
+  hell:     [['d_thorn_big', [3, 5], [0, 0], [1.2, 1.8], .65], ['d_thorn_big', [4, 7], [9, 9], [1.2, 1.7], .55, 180], ['d_glow', [5, 9], [2, 8], [2, 3.4], .3]]
+};
+function decorateLevel(l, style, seed) {
+  const rules = DECO_STYLES[style]; if (!rules) return;
+  let endX = 0; for (const o of l.objects) if (o.t === 'finish') endX = o.x;
+  const r = LevelGen.mkRng((seed * 7919) >>> 0), ac = (l.accent || '#00e5ff').slice(1);
+  const rr = (a, b) => a + r() * (b - a), out = [];
+  rules.forEach((ru, ri) => {
+    for (let x = 4 + Math.floor(r() * 4); x < endX; x += Math.max(1, Math.round(rr(ru[1][0], ru[1][1])))) {
+      const o = { t: ru[0], x, y: Math.round(rr(ru[2][0], ru[2][1])), k: +rr(ru[3][0], ru[3][1]).toFixed(2), op: ru[4], hx: (ri === 0 || r() < .5) ? ac : 'ffffff' };
+      if (ru[5] === 'rand') o.a = Math.floor(r() * 4) * 90; else if (ru[5]) o.a = ru[5];
+      out.push(o);
+    }
   });
+  out.forEach(o => l.objects.push(o));
+}
+const LV = s => {
+  const th = THEMES[s.theme % THEMES.length];
+  const l = beatSnapLevel(Object.assign({ id: s.id, name: s.name, diff: s.diff, tier: s.tier, diffColor: s.col, stars: s.stars, bpm: s.bpm, theme: s.theme, themeKey: s.theme, song: s.song,
+    bg1: th.bg1, bg2: th.bg2, ground: th.ground, accent: th.accent }, LevelGen.build(s)));
+  decorateLevel(l, s.deco, s.seed);
+  return l;
+};
+const OFFICIAL_LEVELS = OFFICIAL_SPECS.map(LV);
+{ let dn = 0;   // demons unlock with coins, everything else is open. 66 coins exist (3 per level), 36 of them in the open levels.
+  const NEED = [5, 7, 9, 12, 14, 17, 20, 23, 26, 30];   // Glitch Garden ... Sonic Wave, rising with the demon tier
+  OFFICIAL_LEVELS.forEach((l, i) => { COIN_UNLOCK[i] = l.diff === 'DEMON' ? NEED[dn++] : 0; });
 }
 // Anything resting on a slab sits on top of it, and every gate runs floor to ceiling so none can be missed.
 function snapSlabs(objs) {
@@ -3363,7 +3470,7 @@ const UI = {
     ['btn-ls-play', 'btn-ls-practice'].forEach(id => document.getElementById(id).style.opacity = locked ? '0.35' : '1');
     const pr = Storage.getLevelProg(lvl.id);
     document.getElementById('ls-name').textContent = lvl.name;
-    document.getElementById('ls-diff-label').textContent = lvl.diff;
+    document.getElementById('ls-diff-label').textContent = lvl.tier || lvl.diff;
     document.getElementById('ls-diff-label').style.color = lvl.diffColor;
     document.getElementById('ls-diff-face').innerHTML = this.diffFaceSVG(lvl.diff, lvl.diffColor);
     document.getElementById('ls-stars').textContent = `${lvl.stars || 0} ★`;
@@ -4075,7 +4182,7 @@ const Preview = {
     if (locked) lk.textContent = '🔒 LOCKED: ' + coinsNeeded(l) + ' COINS NEEDED (YOU HAVE ' + coinsOwned() + ')';
     const col = l.diffColor || '#00e5ff';
     $('pv-face').innerHTML = UI.diffFaceSVG(l.diff, col);
-    $('pv-diff').textContent = l.diff; $('pv-diff').style.color = col;
+    $('pv-diff').textContent = l.tier || l.diff; $('pv-diff').style.color = col;
     $('pv-stars').textContent = (l.stars || 0) + ' ★';
     $('pv-coins').innerHTML = [0, 1, 2].map(k => '<div class="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-[11px] font-black ' + (pr.coins[k] ? 'bg-yellow-400 text-black' : 'bg-black/50 text-gray-500') + '">★</div>').join('');
     const row = (ic, c, t) => '<div class="flex items-center gap-2"><span style="color:' + c + '" class="w-5 text-center">' + ic + '</span><span class="text-white">' + t + '</span></div>';
