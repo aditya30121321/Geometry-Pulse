@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>GEOMETRY PULSE</title>
-<meta name="claude:search" content="Geometry Pulse is a Geometry Dash style rhythm platformer. Play 22 official levels including locked demons like Bloodbath, build levels in an editor with zoom, and publish them online to play levels from other people. Neon look, synthesised music.">
+<meta name="claude:search" content="Geometry Pulse is a Geometry Dash style rhythm platformer. Play 22 official levels including locked demons like Scarlet Foundry, build levels in an editor with zoom, and publish them online to play levels from other people. Neon look, synthesised music.">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
@@ -112,6 +112,24 @@
   .kit-swatches { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
   .kit-swatches .swatch { width: 26px; height: 26px; border: 2px solid #000; border-radius: 6px; }
   .kit-swatches .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #000, 0 0 8px #fff; transform: scale(1.12); }
+
+  /* ---- Geometry Dash style editor: blue panels, bevelled grey object tiles, big green BUILD / EDIT / DELETE ---- */
+  #ed-top { background: linear-gradient(180deg, #14409a 0%, #0c2a6b 100%) !important; border-bottom: 3px solid #06163f !important; box-shadow: inset 0 2px 0 rgba(140,190,255,.35), 0 3px 10px rgba(0,0,0,.45); }
+  #ed-bottom { background: linear-gradient(180deg, #1b4cb5 0%, #123a8c 28%, #0a2257 100%) !important; border-top: 3px solid #06163f !important; box-shadow: inset 0 3px 0 rgba(140,190,255,.4); padding: 6px 8px 8px !important; }
+  #ed-tabs { gap: 3px !important; }
+  #ed-tabs .ed-tab { border-radius: 9px 9px 0 0 !important; min-width: 70px; padding: 7px 10px !important; background: linear-gradient(180deg, #2b3a63, #141c36) !important; border: 2px solid #0a1230 !important; border-bottom: 0 !important; color: #b7c4e6 !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.22) !important; letter-spacing: .05em; }
+  #ed-tabs .ed-tab.active { background: linear-gradient(180deg, #6fe2ff, #1b8fe6) !important; color: #fff !important; border-color: #fff !important; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  #ed-subtabs .ed-sub { background: rgba(5,14,45,.7); border: 2px solid #3a5aa8; color: #cfe0ff; }
+  #ed-subtabs .ed-sub.active { background: linear-gradient(180deg, #8dff6a, #2fb81f); color: #04200a; border-color: #fff; }
+  #ed-palette { background: linear-gradient(180deg, #0a1a45, #071236); border: 3px solid #040b24; border-radius: 10px; padding: 8px !important; box-shadow: inset 0 3px 8px rgba(0,0,0,.6); min-height: 92px; }
+  #ed-palette .ed-item { background: linear-gradient(180deg, #8e93a0 0%, #50555f 55%, #343841 100%) !important; border: 3px solid #e4e8f0 !important; border-radius: 6px !important; box-shadow: inset 0 0 0 2px #1d2027, 0 3px 0 #05070d !important; color: #fff; min-width: 66px !important; }
+  #ed-palette .ed-item:hover { filter: brightness(1.15); }
+  #ed-palette .ed-item.active { border-color: #7dff55 !important; box-shadow: inset 0 0 0 2px #1d2027, 0 0 14px 3px rgba(125,255,85,.85) !important; transform: scale(1.05); }
+  #ed-palette canvas { width: 46px !important; height: 46px !important; }
+  #ed-tools #ed-tool-build, #ed-tools #ed-tool-move, #ed-tools #ed-tool-erase { background: linear-gradient(180deg, #9dff6c 0%, #3ec21d 55%, #1f8a10 100%) !important; border: 3px solid #fff !important; color: #fff !important; font-size: 15px !important; padding: 9px 20px !important; border-radius: 12px !important; min-width: 98px; text-shadow: 0 2px 0 rgba(0,0,0,.55), 0 0 6px rgba(0,0,0,.35); letter-spacing: .06em; }
+  #ed-tools #ed-tool-build.active, #ed-tools #ed-tool-move.active, #ed-tools #ed-tool-erase.active { background: linear-gradient(180deg, #d6ff9a 0%, #66e03a 55%, #2fa31a 100%) !important; box-shadow: 0 0 16px 4px rgba(150,255,100,.85), 0 3px 0 rgba(0,0,0,.6) !important; transform: translateY(-1px); }
+  #ed-tools .gd-btn-dark, #ed-top .gd-btn-dark { background: linear-gradient(180deg, #5a6b9a, #2b3764) !important; border-color: #cfd9f5 !important; }
+  #screen-editor .ed-sep { background: rgba(160,200,255,.35); }
 </style>
 </head>
 <body>
@@ -197,6 +215,7 @@
       <button id="btn-levels-back" class="gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">← MENU</button>
       <div class="flex gap-2">
         <button id="tab-official" class="gd-btn gd-btn-blue px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">OFFICIAL</button>
+        <button id="tab-waves" class="gd-btn gd-btn-purple px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">WAVES</button>
         <button id="tab-online" class="hidden gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">ONLINE</button>
         <button id="tab-custom" class="hidden gd-btn gd-btn-dark px-4 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">CUSTOM</button>
         <button id="btn-ls-import" class="gd-btn gd-btn-amber px-3 py-2 rounded-xl text-xs sm:text-sm font-black gd-font">⇩ IMPORT</button>
@@ -459,8 +478,8 @@
     <div id="ed-deco-bar" class="ed-row hidden"></div>
     <div id="ed-tools" class="ed-row">
       <button id="ed-tool-build" class="ed-item active gd-btn gd-btn-green px-2.5 py-1 rounded-lg text-[11px] font-black">BUILD</button>
-      <button id="ed-tool-move" title="Select and drag objects. Shift+click adds to the selection, drag on empty space for a box." class="ed-item gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">MOVE</button>
-      <button id="ed-tool-erase" class="ed-item gd-btn gd-btn-red px-2.5 py-1 rounded-lg text-[11px] font-black">ERASE</button>
+      <button id="ed-tool-move" title="Select and drag objects. Shift+click adds to the selection, drag on empty space for a box." class="ed-item gd-btn gd-btn-amber px-2.5 py-1 rounded-lg text-[11px] font-black">EDIT</button>
+      <button id="ed-tool-erase" class="ed-item gd-btn gd-btn-red px-2.5 py-1 rounded-lg text-[11px] font-black">DELETE</button>
       <button id="ed-tool-pan" class="ed-item gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">PAN</button>
       <span class="ed-sep"></span>
       <button id="ed-btn-paste" title="Paste (Ctrl+V)" class="gd-btn gd-btn-blue px-2.5 py-1 rounded-lg text-[11px] font-black">PASTE</button>
@@ -610,7 +629,7 @@ function rotRect(r, x, y, w, h) {
   for (let i = 0; i < ((r | 0) & 3); i++) { const a = y0, b = y1, d = -x1, e = -x0; x0 = Math.min(a, b); x1 = Math.max(a, b); y0 = Math.min(d, e); y1 = Math.max(d, e); }
   return { x: x0 + c, y: y0 + c, w: x1 - x0, h: y1 - y0 };
 }
-function isPortalType(t) { return /^(portal_|grav_|size_|speed_|mirror_)/.test(t); }
+function isPortalType(t) { return /^(portal_|grav_|size_|speed_|mirror_|tp_)/.test(t); }
 function portalSpec(t, tall) {
   const w = t.startsWith('speed_') ? 2 : 1;
   if (tall) return { w, h: CEILING_ROWS };      // floor-to-ceiling gate, cannot be missed
@@ -723,12 +742,13 @@ const SONGS = [
   { name:'Final Pulse',    root:45, sc:'harm',     prog:[0,5,4,0], dr:4, bs:5, lw:'sawtooth', seed:173 }
 ];
 SONGS.push(
-  { name:'Bloodbath',    root:46, sc:'phrygian', prog:[0,1,5,0], dr:8, bs:3, lw:'sawtooth', seed:181 },
-  { name:'Bloodlust',    root:48, sc:'harm',     prog:[0,5,6,0], dr:7, bs:5, lw:'sawtooth', seed:191 },
-  { name:'Sonic Wave',   root:52, sc:'minor',    prog:[0,2,5,4], dr:6, bs:1, lw:'square',   seed:197 },
-  { name:'Deadlocked',   root:43, sc:'phrygian', prog:[0,6,1,0], dr:8, bs:2, lw:'sawtooth', seed:199 },
-  { name:'Clubstep',     root:40, sc:'minor',    prog:[0,0,5,4], dr:7, bs:3, lw:'square',   seed:211 },
-  { name:'Nine Circles', root:45, sc:'harm',     prog:[0,4,5,3], dr:4, bs:5, lw:'sawtooth', seed:223 }
+  { name:'Scarlet Foundry',    root:46, sc:'phrygian', prog:[0,1,5,0], dr:8, bs:3, lw:'sawtooth', seed:181 },
+  { name:'Vermilion Hunger',    root:48, sc:'harm',     prog:[0,5,6,0], dr:7, bs:5, lw:'sawtooth', seed:191 },
+  { name:'Shatterline',   root:52, sc:'minor',    prog:[0,2,5,4], dr:6, bs:1, lw:'square',   seed:197 },
+  { name:'Iron Verdict',   root:43, sc:'phrygian', prog:[0,6,1,0], dr:8, bs:2, lw:'sawtooth', seed:199 },
+  { name:'Marrow Engine',     root:40, sc:'minor',    prog:[0,0,5,4], dr:7, bs:3, lw:'square',   seed:211 },
+  { name:'Halo Descent', root:45, sc:'harm',     prog:[0,4,5,3], dr:4, bs:5, lw:'sawtooth', seed:223 },
+  { name:'Scarlet Rush', root:47, sc:'phrygian', prog:[0,1,6,5], dr:6, bs:5, lw:'square',   seed:251 }
 );
 // Each song gets its own melody, written once from its seed: two phrases per chord loop.
 SONGS.forEach(sg => {
@@ -1119,7 +1139,9 @@ const LevelGen = (() => {
     { id: 'saw', min: 0.35, s: [1,3], w: 3, tg: ['saw', 'spike'], coin: [1.5, 2.1], b: (P, x) => { P('spike', x, 0); P('spike', x + 1, 0); P('saw', x + 1, 3.4); } },
     { id: 'dbl2', min: 0.3, s: [1,4], w: 4, tg: ['block', 'spike'], b: (P, x) => { P('block', x, 0); P('block', x + 1, 0); P('spike', x + 2, 0); P('spike', x + 3, 0); } },
     { id: 'ssaw', min: 0.5, s: [1,1], w: 5, tg: ['saw', 'spike'], b: (P, x) => { P('spike', x, 0); P('saw_sm', x + 2, 1.2); P('spike', x + 4, 0); } },
-    // ---- new in this version ----
+    // raised ground: step up, over spike pits, step down
+    { id: 'deck', min: 0, s: [1,4], w: 18, tg: ['deck'], nm: true, b: (P, x, v) => { const k = K(v), n = Math.max(4, Math.round(4 * k)), g = Math.max(2, Math.round(1.8 * k)); let q = x;
+      [1, 2, 1].forEach((h, i) => { for (let c = 0; c < n; c++, q++) for (let y = 0; y < h; y++) P('block', q, y); if (i < 2) for (let c = 0; c < g; c++, q++) P('spike', q, 0); }); return q - x; } },
     { id: 'gsaw', min: 0.2, s: [1,4], w: 2, tg: ['saw'], b: (P, x) => { P('saw_sm', x, 0.1); } },
     { id: 'gsaw2', min: 0.4, s: [1,3], w: 3, tg: ['saw'], b: (P, x) => { P('saw_sm', x, 0.1); P('saw_sm', x + 2, 0.1); } },
     { id: 'bigsaw', min: 0.35, s: [1,3], w: 3, tg: ['saw'], coin: [1, 3.6], b: (P, x) => { P('saw', x + 1, 0.2); } },
@@ -1137,16 +1159,18 @@ const LevelGen = (() => {
 
   // mirror a chunk so it can be run on the ceiling after a gravity portal
   const flipType = t => t === 'spike' ? 'spike_down' : t === 'spike_down' ? 'spike' : t;
-  const flipY = (t, y) => (t === 'coin' ? y : 8 - y);
+  const flipY = (t, y) => (t === 'coin' ? y : 9 - y);
 
   function cubeSection(L, len, hard, v, speed, coins, o) {
     const sx0 = L.x, end = L.x + len, r = L.r, mini = !!o.mini, flip = !!o.flip;
     const jl = v * 0.39 * (mini ? 0.82 : 1), gs = o.gap == null ? 1 : o.gap, gmin = o.gmin == null ? 3 : o.gmin;
     const wts = o.w || {};
     let pool = CUBE.filter(c => c.min <= hard + 1e-9 && (c.max == null || c.max >= hard) && speed >= c.s[0] && speed <= c.s[1] && !(mini && c.nm) && !(o.ban && o.ban.includes(c.id)));
-    if (o.only) pool = pool.filter(c => o.only.some(t => c.tg.includes(t) || c.id === t));
+    if (o.only) { const f = pool.filter(c => o.only.some(t => c.tg.includes(t) || c.id === t)); pool = f; }
     if (!pool.length) pool = CUBE.filter(c => c.id === 's1' || c.id === 'b1');
-    const weight = c => { let w = 1; for (const t of c.tg) if (wts[t]) w *= wts[t]; if (c.id === 's1' || c.id === 'b1') w *= 0.7; return w; };
+    const deck = CUBE.find(c => c.id === 'deck');
+    if (!mini && !pool.includes(deck)) pool.push(deck);
+    const weight = c => { let w = c.id === 'deck' ? 4 * (wts.deck ? 1 : 0.5) : 1; for (const t of c.tg) if (wts[t]) w *= wts[t]; if (c.id === 's1' || c.id === 'b1') w *= 0.7; return w; };
     const tw = pool.map(weight), tsum = tw.reduce((a, b) => a + b, 0);
     const pick = () => { let q = r() * tsum; for (let i = 0; i < pool.length; i++) { q -= tw[i]; if (q <= 0) return pool[i]; } return pool[pool.length - 1]; };
     let lastId = '', coinsLeft = coins;
@@ -1155,22 +1179,17 @@ const LevelGen = (() => {
     while (L.x < end) {
       let c;
       for (let k = 0; k < 8; k++) { c = pick(); if (c.id !== lastId) break; }
+      if (c.tg.includes('block') && r() < 0.4) { const sp = pool.filter(q => q.tg.includes('spike') && !q.tg.includes('block') && q.id !== 'deck'); if (sp.length) c = sp[Math.floor(r() * sp.length)]; }
       lastId = c.id;
       const tmp = [], P = (t, x, y) => tmp.push({ t, x, y });
       const w = c.b(P, L.x, v);
       if (w === null) continue;
-      tmp.forEach(q => { if (flip) { const ty = flipType(q.t); L.o.push({ t: ty, x: q.x, y: flipY(q.t, q.y) }); } else L.o.push(q); });
-      if (coinsLeft > 0 && L.x >= targets[coins - coinsLeft]) { const cc = c.coin || [Math.max(0, ((w || c.w) - 1) / 2), 2.4]; L.coin(L.x + cc[0], flip ? 8 - cc[1] + 0.5 : cc[1]); coinsLeft--; }
+      tmp.forEach(q => { if (flip) { const ty = flipType(q.t); L.o.push({ t: ty, x: q.x, y: flipY(q.t, q.y), ...(/^(pad|orb)_/.test(q.t) ? { a: 180 } : {}) }); } else L.o.push(q); });
+      if (coinsLeft > 0 && L.x >= targets[coins - coinsLeft]) { const cc = c.coin || [Math.max(0, ((w || c.w) - 1) / 2), 2.4]; L.coin(L.x + cc[0], flip ? 9.5 - cc[1] : cc[1]); coinsLeft--; }
       const gap = Math.max(gmin, Math.round(jl * (1.0 - 0.3 * hard) * gs)) + ((w || c.w) >= 2 ? 1 : 0) + Math.floor(r() * (o.jit == null ? 2 : o.jit));
       L.x += (w || c.w) + gap;
     }
     while (coinsLeft-- > 0) { L.coin(L.x - 2, flip ? 6.5 : 2.4); }
-    // closed-in ceiling with hanging blocks, so the level feels built rather than open
-    const hang = flip ? 0 : (o.hang == null ? 0.22 : o.hang);
-    for (let x = sx0; x < L.x; x++) {
-      L.o.push({ t: 'block', x, y: 9 });
-      if (hang && r() < hang) { const hg = 1 + Math.floor(r() * 2); for (let k = 1; k <= hg; k++) L.o.push({ t: 'block', x, y: 9 - k }); }
-    }
   }
 
   // ---- corridors for ship / wave / ufo / swing ----
@@ -1206,15 +1225,19 @@ const LevelGen = (() => {
       } else { chv.push(ch); c += Math.max(-1, Math.min(1, mid - c)); }
       cen.push(c);
     }
+    for (let i = cols - 8; i < cols; i++) { cen[i] = 5; chv[i] = 4; }
     let fl = [], ce = [];
     for (let i = 0; i < cols; i++) fl.push(Math.max(0, Math.min(10 - chv[i], Math.round(cen[i] - chv[i] / 2))));
     const sl = slope;
     for (let i = 1; i < cols; i++) fl[i] = Math.max(fl[i - 1] - sl, Math.min(fl[i - 1] + sl, fl[i]));
     for (let i = cols - 2; i >= 0; i--) fl[i] = Math.max(fl[i + 1] - sl, Math.min(fl[i + 1] + sl, fl[i]));
-    for (let i = 0; i < cols; i++) ce.push(Math.min(10, fl[i] + chv[i] + Math.max(0, 10 - (fl[i] + chv[i]) - i, 10 - (fl[i] + chv[i]) - (cols - 1 - i))));
+    for (let i = 0; i < cols; i++) ce.push(Math.min(10, fl[i] + chv[i] + Math.max(0, 10 - (fl[i] + chv[i]) - i)));
     for (let i = 1; i < cols; i++) ce[i] = Math.max(ce[i - 1] - sl, Math.min(ce[i - 1] + sl, ce[i]));
     for (let i = cols - 2; i >= 0; i--) ce[i] = Math.max(ce[i + 1] - sl, Math.min(ce[i + 1] + sl, ce[i]));
+    for (let i = cols - 8; i < cols; i++) { fl[i] = 3; ce[i] = 7; }
+    for (let i = cols - 9; i >= 0; i--) { fl[i] = Math.max(fl[i + 1] - sl, Math.min(fl[i + 1] + sl, fl[i])); ce[i] = Math.max(ce[i + 1] - sl, Math.min(ce[i + 1] + sl, ce[i])); }
     for (let i = 0; i < cols; i++) if (ce[i] < fl[i] + chv[i]) ce[i] = Math.min(10, fl[i] + chv[i]);
+    for (let i = cols - 8; i < cols; i++) { fl[i] = 3; ce[i] = 7; }
     for (let i = 0; i < cols; i++) {
       for (let y = 0; y < fl[i]; y++) L.o.push({ t: 'block', x: x0 + i, y });
       for (let y = ce[i]; y < 10; y++) L.o.push({ t: 'block', x: x0 + i, y });
@@ -1248,16 +1271,17 @@ const LevelGen = (() => {
   function pillars(L, mode, len, o, v) {
     const r = L.r, x0 = L.x, hard = o.hard || 0, gh = o.ch || 5, lead = 12;
     const sp = o.sp || 9, pw = o.pw || 2, maxSlope = (mode === 'wave' ? (o.mini ? 1.6 : 0.8) : Math.max(0.3, 0.45 * 12.1 / (v || 10.4)));
-    let gc = 5, i = lead; const top = 10;
+    let gc = 5, i = lead, post = 0; const top = 10;
     L.x += lead;
     while (i < len - lead - sp) {
       const reach = Math.max(1, Math.floor(maxSlope * sp));
       let nc = gc + Math.round((r() * 2 - 1) * reach);
       nc = Math.max(Math.ceil(gh / 2), Math.min(top - Math.ceil(gh / 2), nc)); gc = nc;
       const fh = Math.max(0, Math.round(gc - gh / 2)), cb = Math.min(10, fh + gh);
+      const spiked = post++ % 2 === 1;
       for (let k = 0; k < pw; k++) {
-        for (let y = 0; y < fh; y++) L.o.push({ t: 'block', x: x0 + i + k, y });
-        for (let y = cb; y < 10; y++) L.o.push({ t: 'block', x: x0 + i + k, y });
+        for (let y = 0; y < fh; y++) L.o.push({ t: spiked ? 'spike' : 'block', x: x0 + i + k, y });
+        for (let y = cb; y < 10; y++) L.o.push({ t: spiked ? 'spike_down' : 'block', x: x0 + i + k, y });
       }
       if (o.tips && fh > 0) L.o.push({ t: 'spike', x: x0 + i + Math.floor(pw / 2), y: fh });
       if (o.tips && cb < 10) L.o.push({ t: 'spike_down', x: x0 + i + Math.floor(pw / 2), y: cb - 1 });
@@ -1265,8 +1289,29 @@ const LevelGen = (() => {
     }
     for (let k = 1; k <= (o.coins || 0); k++) L.coin(x0 + Math.floor(len * k / ((o.coins || 0) + 1)), 5);
     L.x = x0 + len;
+    if (o.spiky) {   // guide rails: spikes on floor and ceiling between the pillars
+      const posts = new Set(L.o.filter(q => (q.t === 'block' && q.y < 9) || (q.t.startsWith('spike') && q.x >= x0)).map(q => q.x));
+      for (let x = x0 + lead; x < x0 + len - 10; x++) {
+        if ([-2, -1, 0, 1, 2].some(d => posts.has(x + d))) continue;
+        L.o.push({ t: 'spike', x, y: 0 });
+      }
+    }
     // floor and ceiling bars so the open sky still feels framed
-    if (o.bars) for (let x = x0; x < x0 + len; x++) L.o.push({ t: 'block', x, y: 9 });
+    for (let x = x0 + len - 8; x < x0 + len; x++) { for (let y = 0; y < 3; y++) L.o.push({ t: 'block', x, y }); }
+  }
+
+  // ---- spam: gravity portals every few blocks flip the cube between floor and ceiling (a Bloodbath classic) ----
+  function flipSpam(L, len, hard, v, coins) {
+    const r = L.r, x0 = L.x, step = 2 + (hard > 0.8 ? 0 : 1);
+    let down = true, side = 0;
+    L.x += 6;
+    for (let x = L.x; x < x0 + len; x += step) {
+      L.o.push({ t: down ? 'grav_down' : 'grav_up', x, y: 0, tall: true }); down = !down;
+      if (r() < 0.12 + hard * 0.1) { if (r() < 0.5) L.o.push({ t: 'spike', x: x + 1, y: 0 }); else L.o.push({ t: 'spike_down', x: x + 1, y: 9 }); }
+    }
+    if (!down) L.o.push({ t: 'grav_up', x: x0 + len, y: 0, tall: true });
+    L.x = x0 + len + 2;
+    for (let c = 0; c < coins; c++) L.coin(x0 + 10 + c * 4, 4.5);
   }
 
   // ---- ball / spider: spikes on floor and ceiling, flip surfaces between them ----
@@ -1299,10 +1344,49 @@ const LevelGen = (() => {
     while (coinsLeft-- > 0) L.coin(L.x - 2, 4.3);
   }
 
+  // a wave corridor built around a route the wave can fly, so it is always beatable
+  function carve(objs, x, len, r, m, min, s, spikes) {
+    const y = [5];
+    for (let c = 1, dir = -1, left = 0; c <= len + 2; c++) {
+      const n = y[c - 1];
+      if (left <= 0 || n + dir * s < m || n + dir * s > 10 - m) { dir = n + dir * s > 10 - m ? -1 : n + dir * s < m ? 1 : -dir; left = min + Math.floor(r() * 3); }
+      y.push(n + dir * s); left--;
+    }
+    const at = q => { const c = Math.max(0, Math.min(len + 1, Math.floor(q))), f = Math.max(0, q - c); return y[c] + (y[c + 1] - y[c]) * f; };
+    for (let c = 0; c < len; c++) {
+      const near = [-0.5, 0, 0.5, 1, 1.5].map(d => at(c + d)), lo = Math.min(...near), hi = Math.max(...near);
+      const room = m + Math.max(0, 8 - c, c - len + 7) * 0.6;   // funnel at both ends
+      const floor = Math.max(0, Math.floor(lo - room)), ceil = Math.min(10, Math.ceil(hi + room));
+      if (Math.floor((x + c) / 16) % 2) {   // spike stretch: one spike just outside each edge of the same gap
+        if (floor > 0) objs.push({ t: 'spike', x: x + c, y: floor - 1 });
+        if (ceil < 10) objs.push({ t: 'spike_down', x: x + c, y: ceil });
+      } else for (let h = 0; h < 10; h++) if (h < floor || h >= ceil) objs.push({ t: 'block', x: x + c, y: h });
+      if (spikes && !(Math.floor((x + c) / 16) % 2) && c > 8 && c < len - 8 && c % 5 === 0 && lo - floor >= 1.4) objs.push({ t: 'spike', x: x + c, y: floor });
+    }
+    return y;
+  }
+
   function build(spec) {
     const L = { o: [], x: 14, r: mkRng(spec.seed), coinN: 0 };
     L.coin = (x, y) => { if (L.coinN < 3) L.o.push({ t: 'coin', x: Math.round(x), y, ci: L.coinN++ }); };
+    const GATE = t => t.startsWith('speed_') ? 2.3 : t.startsWith('grav_') ? 2 : 3;
+    // anchor: ground (cube just landed), mid (end of a corridor), ceil (cube on the ceiling), tall (ball / spider: could be anywhere)
+    // A gate is framed with blocks above and below it wherever a flying icon could go around it, so passing through is the only way on.
+    const PA = (t, x, anchor, flyer) => {
+      const h = GATE(t), o = { t, x, y: anchor === 'mid' ? +(5 - h / 2).toFixed(2) : anchor === 'ceil' ? +(10 - h).toFixed(2) : 0 };
+      if (anchor === 'tall') o.tall = true; L.o.push(o);
+      const w = t.startsWith('speed_') ? 2 : 1;
+      // leave only a slot the smallest icon (mini, 0.6) cannot fit beside the gate
+      const gb = o.y, gt = o.y + h, ob = Math.floor(gb - 0.6) + 1, ot = Math.ceil(gt + 0.6) - 1;
+      for (let c = 0; c < w; c++) {
+        if (anchor === 'mid') { for (let y = 0; y < ob; y++) L.o.push({ t: 'block', x: x + c, y }); for (let y = ot; y < 10; y++) L.o.push({ t: 'block', x: x + c, y }); }
+        else if (anchor === 'ground' && flyer) { for (let y = ot; y < 10; y++) L.o.push({ t: 'block', x: x + c, y }); }
+      }
+    };
+    const isFly = m => m === 'ship' || m === 'ufo' || m === 'wave' || m === 'swing';
     const P = (t, x, y, tall) => { const o = { t, x, y }; if (tall) o.tall = true; L.o.push(o); };
+    const anchorOfEnd = (m, pil) => (m === 'cube' || m === 'robot') ? 'ground' : (m === 'ball' || m === 'spider') ? 'tall' : 'mid';
+    let anchor = 'ground';
     let mode = spec.sections[0].mode, speed = spec.speed0 || 1, mini = false, mirror = false;
     const startMode = mode, total = spec.sections.length, secs = [];
     let coinPlan = [];
@@ -1311,32 +1395,47 @@ const LevelGen = (() => {
       L.r = mkRng(hash(spec.seed, si + 1, sec.v));
       const coins = coinPlan.filter(k => k === si).length;
       const xStart = L.x;
-      if (si > 0 && sec.mode !== mode) { P('portal_' + sec.mode, L.x, 0, true); mode = sec.mode; L.x += 8; }
-      if (sec.speed && sec.speed !== speed) { P('speed_' + sec.speed, L.x, 0, true); speed = sec.speed; L.x += 6; }
-      if (!!sec.mini !== mini) { P(sec.mini ? 'size_mini' : 'size_norm', L.x, 0, true); mini = !!sec.mini; L.x += 6; }
-      if (!!sec.mirror !== mirror) { P(sec.mirror ? 'mirror_on' : 'mirror_off', L.x, 0, true); mirror = !!sec.mirror; L.x += 4; }
+      const prevMode = mode, enter = anchor;
+      const newMode = sec.mode;
+      // later portals in the cluster sit where the player is by then: on the ground for ground modes, else where it entered
+      const later = (newMode === 'cube' || newMode === 'robot' || newMode === 'ball' || newMode === 'spider') ? (newMode === 'ball' || newMode === 'spider' ? 'tall' : 'ground') : enter;
+      const flyer = isFly(prevMode) || isFly(newMode);
+      let cluster = 0;
+      if (si > 0 && sec.mode !== mode) { PA('portal_' + sec.mode, L.x, enter, flyer); mode = sec.mode; L.x += 3; cluster++; }
+      if (sec.speed && sec.speed !== speed) { PA(sec.speed === 0.5 ? 'speed_05' : 'speed_' + sec.speed, L.x, cluster ? later : enter, flyer); speed = sec.speed; L.x += 3; cluster++; }
+      if (!!sec.mini !== mini) { PA(sec.mini ? 'size_mini' : 'size_norm', L.x, cluster ? later : enter, flyer); mini = !!sec.mini; L.x += 3; cluster++; }
+      if (!!sec.mirror !== mirror) { PA(sec.mirror ? 'mirror_on' : 'mirror_off', L.x, cluster ? later : enter, flyer); mirror = !!sec.mirror; L.x += 3; cluster++; }
+      if (cluster) L.x += 8;
       const v = SPD[speed];
-      const o = Object.assign({}, sec, { mini });
-      if (sec.flip && mode === 'cube') { P('grav_down', L.x, 0, true); L.x += Math.round(10 + v * 0.4); }
-      if (mode === 'cube') cubeSection(L, sec.len, sec.hard || 0, v, speed, coins, o);
+      const o = Object.assign({}, sec, { mini, spiky: !!spec.spiky });
+      if (sec.flip && mode === 'cube' && !sec.fs) { PA('grav_down', L.x, 'ground'); L.x += Math.round(10 + v * 0.4); }
+      if (sec.fs && (mode === 'cube')) flipSpam(L, sec.len, sec.hard || 0, v, coins);
+      else if (mode === 'cube' || mode === 'robot') cubeSection(L, sec.len, sec.hard || 0, v, speed, coins, Object.assign({}, o, mode === 'robot' ? { ban: ['pinkorb', 'orb3', 'redorb', 'padpad', 'padwall', 'padplat'] } : {}));
       else if (mode === 'ball' || mode === 'spider') ballSection(L, mode, sec.len, sec.hard || 0, v, coins, o);
+      else if (mode === 'wave') {
+        const rank = spec.rank || 0, n = sec.len + 8;
+        const y = carve(L.o, L.x + 4, n, L.r, Math.max(0.8, 1.5 - rank * 0.08), Math.max(2, Math.round(5 - rank * 0.35)), mini ? 2 : 1, rank >= 4);
+        for (let k = 1; k <= coins; k++) { const c = Math.floor(n * k / (coins + 1)); L.coin(L.x + 4 + c, y[c] - 0.5); }
+        L.x += n + 8;
+      }
       else if (sec.shape === 'pillars') { pillars(L, mode, sec.len, Object.assign({ coins }, o), v); L.x += 4; }
       else { corridor(L, mode, sec.len, Object.assign({ coins }, o)); L.x += 4; }
-      if (sec.flip && mode === 'cube') { L.x += 2; P('grav_up', L.x, 0, true); L.x += Math.round(10 + v * 0.4); }
+      if (sec.flip && mode === 'cube' && !sec.fs) { L.x += 2; PA('grav_up', L.x, 'ceil'); L.x += Math.round(10 + v * 0.4); }
       // clear runway before the next portal or the finish
       L.x += (mode === 'cube' ? 6 : 4) + (sec.tail || 0);
+      anchor = anchorOfEnd(mode, sec.shape === 'pillars');
       secs.push([xStart, L.x]);
     });
     P('finish', L.x + 6, 0);
     return { objects: L.o, startMode, startSpeed: spec.speed0 || 1, secs };
   }
-  return { build, CUBE, SPD, mkRng, fit };
+  return { build, carve, CUBE, SPD, mkRng, fit };
 })();
 
 // ---- Official levels: 22 of them, ranked like Geometry Dash (Easy, Normal, Hard, Harder, Insane, then the Demon tiers). ----
 // Coins unlock the demons. Every level is generated from a spec, then play-tested offline by a bot (60 and 144 fps).
 const COIN_UNLOCK = [];   // filled below: only DEMON levels are locked
-const OFFICIAL_SPECS = [{"id":"neon_start","name":"Neon Start","diff":"EASY","tier":"EASY","col":"#00e5ff","stars":2,"bpm":125,"theme":0,"song":0,"seed":101,"deco":"grid","speed0":1,"sections":[{"mode":"cube","len":230,"hard":0.05,"w":{"block":1.4},"gap":1.2,"gmin":3,"v":0},{"mode":"ship","len":135,"ch":7,"hard":0,"shape":"cave","spikes":0,"sprd":9,"v":0},{"mode":"cube","len":189,"hard":0.12,"w":{"pad":1.5,"block":1},"gap":1.2,"gmin":3,"v":0},{"mode":"ship","len":122,"ch":7,"hard":0,"shape":"sine","amp":1.8,"per":36,"spikes":0,"sprd":9,"v":0},{"mode":"cube","len":149,"hard":0.18,"gap":1.2,"gmin":3,"v":0}]},{"id":"gravity_well","name":"Gravity Well","diff":"NORMAL","tier":"NORMAL","col":"#22c55e","stars":3,"bpm":128,"theme":2,"song":1,"seed":202,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":135,"hard":0.15,"w":{"pad":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"cube","len":122,"hard":0.2,"flip":true,"gap":1.1,"gmin":3,"v":0},{"mode":"ball","len":108,"hard":0.15,"slack":0.5,"v":0},{"mode":"cube","len":122,"hard":0.25,"w":{"orb":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"ball","len":95,"hard":0.2,"lay":"towers","slack":0.5,"v":0},{"mode":"cube","len":108,"hard":0.25,"flip":true,"gap":1.1,"gmin":3,"v":0},{"mode":"cube","len":95,"hard":0.28,"gap":1.1,"gmin":3,"v":0}]},{"id":"prism_velocity","name":"Prism Velocity","diff":"NORMAL","tier":"NORMAL","col":"#84cc16","stars":4,"bpm":132,"theme":11,"song":2,"seed":303,"deco":"crystal","speed0":1,"sections":[{"mode":"cube","len":122,"hard":0.25,"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":108,"ch":6,"hard":0.1,"shape":"pillars","sp":10,"sprd":8,"v":0},{"mode":"cube","len":122,"hard":0.3,"speed":2,"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":108,"ch":5,"hard":0.15,"shape":"cave","sprd":8,"v":0},{"mode":"cube","len":135,"hard":0.35,"w":{"saw":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":81,"ch":5,"hard":0.1,"shape":"sine","amp":2.2,"sprd":8,"v":0},{"mode":"cube","len":95,"hard":0.35,"speed":1,"gap":1.1,"gmin":3,"v":0}]},{"id":"ember_run","name":"Ember Run","diff":"HARD","tier":"HARD","col":"#f59e0b","stars":5,"bpm":138,"theme":3,"song":3,"seed":404,"deco":"thorns","speed0":1,"sections":[{"mode":"cube","len":145,"hard":0.4,"w":{"saw":2},"gap":1,"gmin":3,"v":0},{"mode":"ship","len":116,"ch":5,"hard":0.3,"shape":"step","sprd":7,"v":0},{"mode":"cube","len":145,"hard":0.42,"speed":2,"w":{"saw":2},"gap":1,"gmin":3,"v":0},{"mode":"ship","len":102,"ch":5,"hard":0.35,"shape":"pillars","sp":9,"tips":true,"sprd":7,"v":0},{"mode":"cube","len":131,"hard":0.45,"speed":2,"gap":1,"gmin":3,"v":0}]},{"id":"static_bloom","name":"Static Bloom","diff":"HARD","tier":"HARD","col":"#5eead4","stars":5,"bpm":134,"theme":6,"song":4,"seed":505,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":131,"hard":0.4,"w":{"orb":2,"pad":1},"gap":1,"gmin":3,"v":0},{"mode":"wave","len":116,"ch":6,"hard":0.2,"shape":"zig","seg":5,"sprd":7,"v":0},{"mode":"cube","len":116,"hard":0.42,"gap":1,"gmin":3,"v":0},{"mode":"wave","len":102,"ch":5,"hard":0.3,"shape":"sine","amp":2.5,"per":22,"sprd":7,"v":0},{"mode":"cube","len":131,"hard":0.45,"w":{"orb":2},"gap":1,"gmin":3,"v":0}]},{"id":"quantum_shift","name":"Quantum Shift","diff":"HARDER","tier":"HARDER","col":"#fb923c","stars":6,"bpm":142,"theme":19,"song":5,"seed":606,"deco":"hex","speed0":1,"sections":[{"mode":"cube","len":120,"hard":0.45,"gap":0.95,"gmin":3,"v":0},{"mode":"ufo","len":120,"ch":6,"hard":0.3,"shape":"cave","sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.5,"speed":2,"mini":true,"gap":0.95,"gmin":3,"v":0},{"mode":"ufo","len":120,"ch":5,"hard":0.35,"shape":"pillars","sp":9,"speed":2,"sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.5,"speed":2,"w":{"pad":2,"orb":1.5},"gap":0.95,"gmin":3,"v":0}]},{"id":"hollow_circuit","name":"Hollow Circuit","diff":"HARDER","tier":"HARDER","col":"#e2e8f0","stars":7,"bpm":150,"theme":7,"song":6,"seed":707,"deco":"circuit","speed0":1,"sections":[{"mode":"cube","len":105,"hard":0.5,"gap":0.95,"gmin":3,"v":0},{"mode":"spider","len":120,"hard":0.4,"lay":"towers","slack":0,"v":0},{"mode":"ship","len":120,"ch":4,"hard":0.4,"shape":"flat","spikes":1,"sprd":6,"v":0},{"mode":"cube","len":120,"hard":0.55,"w":{"block":2},"gap":0.95,"gmin":3,"v":0},{"mode":"spider","len":105,"hard":0.45,"slack":0,"v":0},{"mode":"ship","len":105,"ch":4,"hard":0.45,"shape":"step","sprd":6,"v":0}]},{"id":"void_rush","name":"Void Rush","diff":"HARDER","tier":"HARDER","col":"#d946ef","stars":7,"bpm":140,"theme":18,"song":7,"seed":808,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":165,"hard":0.5,"speed":2,"gap":0.95,"gmin":3,"v":0},{"mode":"ship","len":135,"ch":4,"hard":0.45,"shape":"cave","sprd":6,"v":0},{"mode":"cube","len":165,"hard":0.55,"speed":3,"gap":0.95,"gmin":3,"v":0},{"mode":"ship","len":105,"ch":5,"hard":0.4,"shape":"pillars","sp":11,"sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.55,"gap":0.95,"gmin":3,"v":0}]},{"id":"crimson_edge","name":"Crimson Edge","diff":"INSANE","tier":"INSANE","col":"#fb7185","stars":8,"bpm":148,"theme":4,"song":8,"seed":909,"deco":"thorns","speed0":2,"sections":[{"mode":"cube","len":171,"hard":0.72,"w":{"saw":1.5},"gap":0.88,"gmin":3,"v":2},{"mode":"wave","len":140,"ch":4,"hard":0.7,"shape":"zig","seg":3,"segr":2,"sprd":5,"v":0},{"mode":"cube","len":140,"hard":0.74,"w":{"orb":1.5},"gap":0.88,"gmin":3,"v":0},{"mode":"wave","len":124,"ch":4,"hard":0.7,"shape":"sine","amp":2.5,"per":18,"sprd":5,"v":0},{"mode":"cube","len":124,"hard":0.78,"gap":0.88,"gmin":3,"v":1}]},{"id":"neon_abyss","name":"Neon Abyss","diff":"INSANE","tier":"INSANE","col":"#22d3ee","stars":8,"bpm":156,"theme":13,"song":9,"seed":1010,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":171,"hard":0.65,"gap":0.88,"gmin":3,"v":0},{"mode":"swing","len":124,"ch":5,"hard":0.5,"shape":"cave","sprd":5,"saws":16,"v":0},{"mode":"ball","len":140,"hard":0.6,"speed":2,"lay":"saws","slack":0,"v":0},{"mode":"cube","len":124,"hard":0.65,"mini":true,"gap":0.88,"gmin":3,"v":0},{"mode":"swing","len":109,"ch":4,"hard":0.55,"shape":"sine","sprd":5,"v":0},{"mode":"cube","len":109,"hard":0.68,"gap":0.88,"gmin":3,"v":0}]},{"id":"pulse_gauntlet","name":"Pulse Gauntlet","diff":"INSANE","tier":"INSANE","col":"#ef4444","stars":9,"bpm":156,"theme":20,"song":10,"seed":1111,"deco":"circuit","speed0":2,"sections":[{"mode":"cube","len":186,"hard":0.7,"gap":0.88,"gmin":3,"v":2},{"mode":"ship","len":140,"ch":4,"hard":0.6,"shape":"flat","sprd":5,"v":0},{"mode":"cube","len":171,"hard":0.72,"w":{"pad":1.5,"orb":1.5},"gap":0.88,"gmin":3,"v":2},{"mode":"ship","len":124,"ch":4,"hard":0.65,"shape":"pillars","sp":8,"sprd":5,"v":0},{"mode":"cube","len":140,"hard":0.75,"gap":0.88,"gmin":3,"v":0}]},{"id":"solar_flare","name":"Solar Flare","diff":"INSANE","tier":"INSANE","col":"#fbbf24","stars":9,"bpm":150,"theme":5,"song":11,"seed":1212,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":186,"hard":0.75,"w":{"saw":1.5},"gap":0.88,"gmin":3,"v":0},{"mode":"ufo","len":124,"ch":5,"hard":0.6,"shape":"pillars","sp":9,"sprd":5,"saws":16,"v":0},{"mode":"wave","len":124,"ch":5,"hard":0.6,"shape":"zig","seg":3,"sprd":5,"v":0},{"mode":"cube","len":140,"hard":0.75,"speed":2,"mirror":true,"gap":0.88,"gmin":3,"v":1},{"mode":"ufo","len":109,"ch":5,"hard":0.65,"shape":"cave","mirror":false,"sprd":5,"saws":16,"v":0}]},{"id":"glitch_garden","name":"Glitch Garden","diff":"DEMON","tier":"EASY DEMON","col":"#a3e635","stars":10,"bpm":160,"theme":8,"song":12,"seed":1313,"deco":"glitch","speed0":2,"sections":[{"mode":"cube","len":202,"hard":0.8,"mirror":true,"gap":0.82,"gmin":2,"v":1},{"mode":"spider","len":140,"hard":0.7,"lay":"towers","mirror":false,"slack":0,"v":0},{"mode":"cube","len":202,"hard":0.8,"flip":true,"gap":0.82,"gmin":2,"v":0},{"mode":"ball","len":124,"hard":0.75,"slack":0,"v":0},{"mode":"cube","len":155,"hard":0.82,"gap":0.82,"gmin":2,"v":0}]},{"id":"clubstep","name":"Clubstep","diff":"DEMON","tier":"EASY DEMON","col":"#ff4fd8","stars":10,"bpm":178,"theme":12,"song":20,"seed":2121,"deco":"monsters","speed0":2,"sections":[{"mode":"cube","len":186,"hard":0.7,"w":{"spike":1.5,"orb":1.3},"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":109,"ch":4,"hard":0.55,"shape":"cave","sprd":5,"v":0},{"mode":"cube","len":155,"hard":0.75,"w":{"block":1.5},"gap":0.82,"gmin":2,"v":3},{"mode":"ball","len":109,"hard":0.6,"slack":0,"v":0},{"mode":"ufo","len":109,"ch":5,"hard":0.55,"shape":"cave","sprd":5,"saws":15,"v":0},{"mode":"cube","len":140,"hard":0.78,"w":{"pad":1.5},"gap":0.82,"gmin":2,"v":1},{"mode":"wave","len":124,"ch":5,"hard":0.6,"shape":"zig","sprd":5,"v":0},{"mode":"cube","len":171,"hard":0.82,"speed":3,"gap":0.82,"gmin":2,"v":0}]},{"id":"iron_horizon","name":"Iron Horizon","diff":"DEMON","tier":"MEDIUM DEMON","col":"#94a3b8","stars":10,"bpm":162,"theme":15,"song":13,"seed":1414,"deco":"circuit","speed0":2,"sections":[{"mode":"cube","len":144,"hard":0.8,"w":{"block":2,"saw":1},"gap":0.78,"gmin":2,"v":1},{"mode":"ship","len":160,"ch":4,"hard":0.75,"shape":"step","sprd":4,"v":0},{"mode":"cube","len":176,"hard":0.85,"w":{"block":2},"gap":0.78,"gmin":2,"v":5},{"mode":"ship","len":128,"ch":4,"hard":0.8,"shape":"flat","spikes":1,"sprd":4,"v":0},{"mode":"cube","len":144,"hard":0.85,"speed":3,"gap":0.78,"gmin":2,"v":0}]},{"id":"deadlocked","name":"Deadlocked","diff":"DEMON","tier":"MEDIUM DEMON","col":"#b388ff","stars":10,"bpm":168,"theme":14,"song":19,"seed":2020,"deco":"hex","speed0":2,"sections":[{"mode":"cube","len":32,"hard":0.3,"gap":0.78,"gmin":2,"v":0},{"mode":"wave","len":112,"ch":4,"hard":0.6,"mini":true,"shape":"zig","sprd":4,"v":0},{"mode":"cube","len":144,"hard":0.8,"mini":false,"speed":2,"gap":0.78,"gmin":2,"v":0},{"mode":"ship","len":128,"ch":3,"hard":0.75,"mini":true,"shape":"cave","sprd":4,"v":0},{"mode":"ball","len":112,"hard":0.7,"slack":0,"v":0},{"mode":"ufo","len":128,"ch":5,"hard":0.7,"shape":"pillars","sp":9,"sprd":4,"saws":13,"v":0},{"mode":"spider","len":112,"hard":0.75,"slack":0,"v":0},{"mode":"wave","len":128,"ch":4,"hard":0.75,"speed":3,"shape":"zig","sprd":4,"v":0},{"mode":"cube","len":128,"hard":0.85,"speed":4,"gap":0.78,"gmin":2,"v":0},{"mode":"ship","len":112,"ch":4,"hard":0.8,"speed":3,"shape":"flat","sprd":4,"v":0}]},{"id":"echo_chamber","name":"Echo Chamber","diff":"DEMON","tier":"HARD DEMON","col":"#c084fc","stars":10,"bpm":165,"theme":1,"song":14,"seed":1515,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":192,"hard":0.85,"gap":0.74,"gmin":2,"v":3},{"mode":"wave","len":144,"ch":4,"hard":0.7,"shape":"zig","seg":3,"segr":2,"sprd":4,"v":0},{"mode":"swing","len":128,"ch":4,"hard":0.7,"shape":"sine","sprd":4,"v":0},{"mode":"cube","len":192,"hard":0.85,"speed":2,"w":{"orb":2},"gap":0.74,"gmin":2,"v":0},{"mode":"ufo","len":128,"ch":5,"hard":0.75,"shape":"pillars","sp":9,"sprd":4,"saws":12,"v":0},{"mode":"cube","len":128,"hard":0.88,"speed":2,"gap":0.74,"gmin":2,"v":1}]},{"id":"nine_circles","name":"Nine Circles","diff":"DEMON","tier":"HARD DEMON","col":"#ff8a80","stars":10,"bpm":176,"theme":21,"song":21,"seed":2222,"deco":"circles","speed0":1,"sections":[{"mode":"cube","len":160,"hard":0.7,"speed":2,"gap":0.74,"gmin":2,"v":5},{"mode":"ship","len":112,"ch":4,"hard":0.6,"shape":"sine","sprd":4,"v":0},{"mode":"ufo","len":112,"ch":5,"hard":0.6,"shape":"cave","sprd":4,"saws":12,"v":0},{"mode":"wave","len":256,"ch":5,"hard":0.8,"shape":"zig","seg":3,"segr":2,"saws":14,"sprd":4,"v":0},{"mode":"ball","len":96,"hard":0.65,"slack":0,"v":0},{"mode":"cube","len":160,"hard":0.8,"gap":0.74,"gmin":2,"v":0},{"mode":"wave","len":160,"ch":4,"hard":0.8,"mini":true,"shape":"zig","seg":3,"sprd":4,"v":0},{"mode":"cube","len":144,"hard":0.85,"speed":3,"gap":0.74,"gmin":2,"v":0}]},{"id":"final_pulse","name":"Final Pulse","diff":"DEMON","tier":"INSANE DEMON","col":"#f0abfc","stars":10,"bpm":170,"theme":10,"song":15,"seed":1616,"deco":"stars","speed0":2,"sections":[{"mode":"cube","len":215,"hard":0.9,"gap":0.7,"gmin":2,"v":3},{"mode":"ship","len":165,"ch":3,"hard":0.85,"shape":"cave","sprd":4,"v":0},{"mode":"ball","len":165,"hard":0.8,"slack":0,"v":0},{"mode":"cube","len":231,"hard":0.95,"speed":3,"gap":0.7,"gmin":2,"v":0},{"mode":"wave","len":149,"ch":4,"hard":0.85,"speed":2,"shape":"zig","sprd":4,"v":0},{"mode":"ufo","len":132,"ch":5,"hard":0.85,"shape":"pillars","sp":8,"sprd":4,"saws":10,"v":0},{"mode":"cube","len":182,"hard":0.95,"speed":3,"gap":0.7,"gmin":2,"v":0}]},{"id":"bloodbath","name":"Bloodbath","diff":"DEMON","tier":"EXTREME DEMON","col":"#ff1744","stars":10,"bpm":175,"theme":16,"song":16,"seed":1717,"deco":"hell","speed0":2,"sections":[{"mode":"cube","len":105,"hard":0.5,"gap":0.64,"gmin":2,"v":0},{"mode":"ship","len":210,"ch":3,"hard":0.85,"shape":"flat","gap":0.9,"sprd":3,"v":0},{"mode":"wave","len":158,"ch":4,"hard":0.9,"shape":"zig","seg":3,"segr":2,"sprd":3,"v":0},{"mode":"ship","len":193,"ch":3,"hard":0.9,"shape":"step","sprd":3,"v":1},{"mode":"ball","len":140,"hard":0.85,"lay":"saws","slack":0,"v":0},{"mode":"ufo","len":158,"ch":5,"hard":0.85,"shape":"pillars","sp":8,"tips":true,"sprd":3,"saws":9,"v":0},{"mode":"wave","len":140,"ch":4,"hard":0.9,"mini":true,"shape":"zig","speed":3,"sprd":3,"v":0},{"mode":"ship","len":210,"ch":3,"hard":0.95,"shape":"flat","speed":3,"spikes":1,"sprd":3,"v":0},{"mode":"cube","len":175,"hard":0.95,"speed":2,"gap":0.64,"gmin":2,"v":1},{"mode":"ship","len":175,"ch":3,"hard":0.95,"shape":"cave","sprd":3,"v":0}]},{"id":"bloodlust","name":"Bloodlust","diff":"DEMON","tier":"EXTREME DEMON","col":"#ff6d00","stars":10,"bpm":172,"theme":17,"song":17,"seed":1818,"deco":"hell","speed0":2,"sections":[{"mode":"cube","len":123,"hard":0.6,"gap":0.64,"gmin":2,"v":2},{"mode":"ship","len":228,"ch":3,"hard":0.9,"shape":"flat","sprd":3,"v":0},{"mode":"wave","len":175,"ch":4,"hard":0.9,"shape":"zig","seg":3,"segr":2,"sprd":3,"v":0},{"mode":"spider","len":140,"hard":0.85,"lay":"towers","slack":0,"v":0},{"mode":"ship","len":193,"ch":3,"hard":0.95,"shape":"step","sprd":3,"v":2},{"mode":"ufo","len":158,"ch":5,"hard":0.9,"shape":"pillars","sp":8,"tips":true,"sprd":3,"saws":9,"v":0},{"mode":"swing","len":140,"ch":4,"hard":0.9,"shape":"cave","sprd":3,"v":0},{"mode":"wave","len":158,"ch":4,"hard":0.95,"mini":true,"shape":"zig","speed":3,"sprd":3,"v":0},{"mode":"cube","len":193,"hard":0.98,"speed":3,"gap":0.64,"gmin":2,"v":1},{"mode":"ship","len":210,"ch":3,"hard":0.95,"shape":"flat","speed":3,"sprd":3,"v":0},{"mode":"ball","len":158,"hard":0.9,"speed":2,"slack":0,"v":0}]},{"id":"sonic_wave","name":"Sonic Wave","diff":"DEMON","tier":"EXTREME DEMON","col":"#40c4ff","stars":10,"bpm":180,"theme":9,"song":18,"seed":1919,"deco":"circles","speed0":1,"sections":[{"mode":"cube","len":158,"hard":0.85,"gap":0.64,"gmin":2,"v":0},{"mode":"wave","len":210,"ch":5,"hard":0.9,"shape":"zig","seg":3,"segr":2,"speed":2,"saws":12,"sprd":3,"v":0},{"mode":"cube","len":158,"hard":0.9,"speed":3,"gap":0.64,"gmin":2,"v":0},{"mode":"wave","len":193,"ch":4,"hard":0.95,"shape":"zig","seg":3,"segr":2,"saws":12,"sprd":3,"v":0},{"mode":"cube","len":158,"hard":0.9,"speed":4,"gap":0.64,"gmin":2,"v":1},{"mode":"wave","len":175,"ch":4,"hard":0.95,"mini":true,"shape":"zig","seg":3,"speed":3,"sprd":3,"v":0},{"mode":"cube","len":140,"hard":0.95,"speed":3,"gap":0.64,"gmin":2,"v":0},{"mode":"wave","len":193,"ch":4,"hard":0.98,"shape":"zig","seg":3,"segr":2,"speed":3,"saws":12,"sprd":3,"v":0}]}];
+const OFFICIAL_SPECS = [{"id":"neon_start","name":"Neon Start","diff":"EASY","tier":"EASY","col":"#00e5ff","stars":2,"bpm":125,"theme":0,"song":0,"seed":101,"deco":"grid","speed0":1,"sections":[{"mode":"cube","len":230,"hard":0.05,"w":{"block":1.4},"gap":1.2,"gmin":3,"v":0},{"mode":"ship","len":135,"ch":7,"hard":0,"shape":"cave","spikes":0,"sprd":9,"v":0},{"mode":"cube","len":189,"hard":0.12,"w":{"pad":1.5,"block":1},"gap":1.2,"gmin":3,"v":0},{"mode":"ship","len":122,"ch":7,"hard":0,"shape":"sine","amp":1.8,"per":36,"spikes":0,"sprd":9,"v":0},{"mode":"cube","len":149,"hard":0.18,"gap":1.2,"gmin":3,"v":0}]},{"id":"gravity_well","name":"Gravity Well","diff":"NORMAL","tier":"NORMAL","col":"#22c55e","stars":3,"bpm":128,"theme":2,"song":1,"seed":202,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":135,"hard":0.15,"w":{"pad":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"cube","len":122,"hard":0.2,"flip":true,"gap":1.1,"gmin":3,"v":0},{"mode":"ball","len":108,"hard":0.15,"slack":0.5,"v":0},{"mode":"cube","len":122,"hard":0.25,"w":{"orb":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"ball","len":95,"hard":0.2,"lay":"towers","slack":0.5,"v":0},{"mode":"cube","len":108,"hard":0.25,"flip":true,"gap":1.1,"gmin":3,"v":0},{"mode":"cube","len":95,"hard":0.28,"gap":1.1,"gmin":3,"v":0}]},{"id":"prism_velocity","name":"Prism Velocity","diff":"NORMAL","tier":"NORMAL","col":"#84cc16","stars":4,"bpm":132,"theme":11,"song":2,"seed":303,"deco":"crystal","speed0":1,"sections":[{"mode":"cube","len":122,"hard":0.25,"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":108,"ch":6,"hard":0.1,"shape":"pillars","sp":10,"sprd":8,"v":0},{"mode":"cube","len":122,"hard":0.3,"speed":2,"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":108,"ch":5,"hard":0.15,"shape":"cave","sprd":8,"v":0},{"mode":"cube","len":135,"hard":0.35,"w":{"saw":1.5},"gap":1.1,"gmin":3,"v":0},{"mode":"ship","len":81,"ch":5,"hard":0.1,"shape":"sine","amp":2.2,"sprd":8,"v":0},{"mode":"cube","len":95,"hard":0.35,"speed":1,"gap":1.1,"gmin":3,"v":0}]},{"id":"ember_run","name":"Ember Run","diff":"HARD","tier":"HARD","col":"#f59e0b","stars":5,"bpm":138,"theme":3,"song":3,"seed":404,"deco":"thorns","speed0":1,"sections":[{"mode":"cube","len":145,"hard":0.4,"w":{"saw":2},"gap":1,"gmin":3,"v":0},{"mode":"ship","len":116,"ch":5,"hard":0.3,"shape":"step","sprd":7,"mini":true,"v":0},{"mode":"cube","len":145,"hard":0.42,"speed":2,"w":{"saw":2},"gap":1,"gmin":3,"v":0},{"mode":"ship","len":102,"ch":5,"hard":0.35,"shape":"pillars","sp":9,"tips":true,"sprd":7,"v":0},{"mode":"cube","len":131,"hard":0.45,"speed":2,"gap":1,"gmin":3,"v":0}]},{"id":"static_bloom","name":"Static Bloom","diff":"HARD","tier":"HARD","col":"#5eead4","stars":5,"bpm":134,"theme":6,"song":4,"seed":505,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":131,"hard":0.4,"w":{"orb":2,"pad":1},"gap":1,"gmin":3,"v":0},{"mode":"wave","len":116,"ch":6,"hard":0.2,"shape":"zig","seg":5,"sprd":7,"mini":true,"v":0},{"mode":"cube","len":116,"hard":0.42,"gap":1,"gmin":3,"v":0},{"mode":"wave","len":102,"ch":5,"hard":0.3,"shape":"sine","amp":2.5,"per":22,"sprd":7,"v":0},{"mode":"cube","len":131,"hard":0.45,"w":{"orb":2},"gap":1,"gmin":3,"v":0}]},{"id":"quantum_shift","name":"Quantum Shift","diff":"HARDER","tier":"HARDER","col":"#fb923c","stars":6,"bpm":142,"theme":19,"song":5,"seed":606,"deco":"hex","speed0":1,"sections":[{"mode":"cube","len":120,"hard":0.45,"gap":0.95,"gmin":3,"v":0},{"mode":"ufo","len":120,"ch":6,"hard":0.3,"shape":"cave","sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.5,"speed":2,"mini":true,"gap":0.95,"gmin":3,"v":2},{"mode":"ufo","len":120,"ch":5,"hard":0.35,"shape":"pillars","sp":9,"speed":2,"sprd":6,"v":0},{"mode":"cube","len":135,"hard":0.5,"speed":2,"w":{"pad":2,"orb":1.5},"gap":0.95,"gmin":3,"mini":true,"v":0}]},{"id":"hollow_circuit","name":"Hollow Circuit","diff":"HARDER","tier":"HARDER","col":"#e2e8f0","stars":7,"bpm":150,"theme":7,"song":6,"seed":707,"deco":"circuit","speed0":1,"sections":[{"mode":"cube","len":105,"hard":0.5,"gap":0.95,"gmin":3,"v":0},{"mode":"spider","len":120,"hard":0.4,"lay":"towers","slack":0,"v":0},{"mode":"ship","len":120,"ch":4,"hard":0.4,"shape":"flat","spikes":1,"sprd":6,"mini":true,"v":0},{"mode":"robot","len":80,"hard":0.55,"w":{"block":2},"gap":0.95,"gmin":3,"v":0},{"mode":"spider","len":105,"hard":0.45,"slack":0,"v":0},{"mode":"ship","len":105,"ch":4,"hard":0.45,"shape":"step","sprd":6,"v":0}]},{"id":"void_rush","name":"Void Rush","diff":"HARDER","tier":"HARDER","col":"#d946ef","stars":7,"bpm":140,"theme":18,"song":7,"seed":808,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":165,"hard":0.5,"speed":2,"gap":0.95,"gmin":3,"v":0},{"mode":"ship","len":135,"ch":4,"hard":0.45,"shape":"cave","sprd":6,"mini":true,"v":0},{"mode":"cube","len":12,"hard":0.2,"speed":0.5,"v":0},{"mode":"cube","len":34,"hard":0.52,"fs":true,"flip":false,"v":0},{"mode":"cube","len":165,"hard":0.55,"speed":3,"gap":0.95,"gmin":3,"v":0},{"mode":"ship","len":105,"ch":5,"hard":0.4,"shape":"pillars","sp":11,"sprd":6,"v":0},{"mode":"robot","len":80,"hard":0.55,"gap":0.95,"gmin":3,"v":0}]},{"id":"crimson_edge","name":"Crimson Edge","diff":"INSANE","tier":"INSANE","col":"#fb7185","stars":8,"bpm":148,"theme":4,"song":22,"seed":909,"deco":"thorns","speed0":2,"sections":[{"mode":"cube","len":171,"hard":0.72,"w":{"saw":1.5},"gap":0.88,"gmin":3,"v":2},{"mode":"wave","len":140,"ch":4,"hard":0.7,"shape":"zig","seg":3,"segr":2,"sprd":5,"mini":true,"v":0},{"mode":"robot","len":80,"hard":0.6,"w":{"orb":1.5},"gap":0.88,"gmin":3,"v":0},{"mode":"wave","len":124,"ch":4,"hard":0.7,"shape":"sine","amp":2.5,"per":18,"sprd":5,"v":0},{"mode":"cube","len":124,"hard":0.78,"gap":0.88,"gmin":3,"v":1},{"mode":"cube","len":36,"hard":0.56,"fs":true,"flip":false,"v":0}]},{"id":"neon_abyss","name":"Neon Abyss","diff":"INSANE","tier":"INSANE","col":"#22d3ee","stars":8,"bpm":156,"theme":13,"song":9,"seed":1010,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":171,"hard":0.65,"gap":0.88,"gmin":3,"v":0},{"mode":"swing","len":124,"ch":5,"hard":0.5,"shape":"cave","sprd":5,"saws":16,"v":0},{"mode":"ball","len":140,"hard":0.6,"speed":2,"lay":"saws","slack":0,"v":0},{"mode":"cube","len":124,"hard":0.65,"mini":true,"gap":0.88,"gmin":3,"v":0},{"mode":"swing","len":109,"ch":4,"hard":0.55,"shape":"sine","sprd":5,"v":0},{"mode":"cube","len":109,"hard":0.68,"gap":0.88,"gmin":3,"mini":true,"v":0}]},{"id":"pulse_gauntlet","name":"Pulse Gauntlet","diff":"INSANE","tier":"INSANE","col":"#ef4444","stars":9,"bpm":156,"theme":20,"song":10,"seed":1111,"deco":"circuit","speed0":2,"sections":[{"mode":"cube","len":186,"hard":0.7,"gap":0.88,"gmin":3,"v":2},{"mode":"ship","len":140,"ch":4,"hard":0.6,"shape":"flat","sprd":5,"mini":true,"v":0},{"mode":"cube","len":171,"hard":0.72,"w":{"pad":1.5,"orb":1.5},"gap":0.88,"gmin":3,"v":2},{"mode":"cube","len":37,"hard":0.56,"fs":true,"flip":false,"v":0},{"mode":"ship","len":124,"ch":4,"hard":0.65,"shape":"pillars","sp":8,"sprd":5,"v":0},{"mode":"robot","len":80,"hard":0.6,"gap":0.88,"gmin":3,"v":0}]},{"id":"solar_flare","name":"Solar Flare","diff":"INSANE","tier":"INSANE","col":"#fbbf24","stars":9,"bpm":150,"theme":5,"song":11,"seed":1212,"deco":"stars","speed0":1,"sections":[{"mode":"cube","len":186,"hard":0.75,"w":{"saw":1.5},"gap":0.88,"gmin":3,"v":0},{"mode":"ufo","len":124,"ch":5,"hard":0.6,"shape":"pillars","sp":9,"sprd":5,"saws":16,"v":0},{"mode":"wave","len":124,"ch":5,"hard":0.6,"shape":"zig","seg":3,"sprd":5,"mini":true,"v":0},{"mode":"cube","len":140,"hard":0.75,"speed":2,"mirror":true,"gap":0.88,"gmin":3,"v":1},{"mode":"cube","len":35,"hard":0.56,"fs":true,"flip":false,"v":0},{"mode":"ufo","len":109,"ch":5,"hard":0.65,"shape":"cave","mirror":false,"sprd":5,"saws":16,"v":0}]},{"id":"glitch_garden","name":"Glitch Garden","diff":"DEMON","tier":"EASY DEMON","col":"#a3e635","stars":10,"bpm":160,"theme":8,"song":12,"seed":1313,"deco":"glitch","speed0":2,"sections":[{"mode":"cube","len":202,"hard":0.8,"mirror":true,"gap":0.82,"gmin":2,"v":1},{"mode":"spider","len":140,"hard":0.7,"lay":"towers","mirror":false,"slack":0,"v":0},{"mode":"cube","len":202,"hard":0.8,"flip":true,"gap":0.82,"gmin":2,"mini":true,"v":0},{"mode":"ball","len":124,"hard":0.75,"slack":0,"v":0},{"mode":"robot","len":80,"hard":0.6,"gap":0.82,"gmin":2,"v":0}]},{"id":"clubstep","name":"Clubstep","diff":"DEMON","tier":"EASY DEMON","col":"#ff4fd8","stars":10,"bpm":178,"theme":12,"song":20,"seed":2121,"deco":"monsters","speed0":1,"sections":[{"mode":"cube","len":227,"hard":0.78,"w":{"block":2},"speed":1,"mini":false,"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":50,"ch":4,"hard":0.79,"shape":"cave","speed":3,"mini":false,"sprd":5,"v":0},{"mode":"cube","len":30,"hard":0.8,"w":{"pad":2,"orb":1.5},"speed":3,"mini":false,"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":19,"ch":4,"hard":0.78,"shape":"flat","speed":3,"mini":true,"sprd":5,"v":0},{"mode":"ball","len":65,"hard":0.79,"lay":"towers","speed":3,"mini":true,"slack":0,"v":0},{"mode":"ufo","len":42,"ch":5,"hard":0.8,"shape":"cave","sp":8,"tips":true,"speed":3,"mini":true,"sprd":5,"saws":15,"v":0},{"mode":"cube","len":38,"hard":0.78,"w":{"saw":2},"speed":3,"mini":false,"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":11,"ch":4,"hard":0.79,"shape":"flat","speed":3,"mini":true,"sprd":5,"v":0},{"mode":"ufo","len":31,"ch":5,"hard":0.8,"shape":"pillars","sp":8,"tips":true,"speed":3,"mini":true,"sprd":5,"saws":15,"v":0},{"mode":"ship","len":61,"ch":4,"hard":0.78,"shape":"cave","speed":3,"mini":true,"sprd":5,"v":0},{"mode":"cube","len":10,"hard":0.79,"w":{"block":2},"speed":3,"mini":false,"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":26,"ch":4,"hard":0.8,"shape":"flat","speed":3,"mini":true,"sprd":5,"v":0},{"mode":"cube","len":21,"hard":0.78,"w":{"pad":2,"orb":1.5},"speed":3,"mini":true,"gap":0.82,"gmin":2,"v":0},{"mode":"ship","len":20,"ch":4,"hard":0.79,"shape":"cave","speed":3,"mini":true,"sprd":5,"v":0}],"exact":true},{"id":"iron_horizon","name":"Iron Horizon","diff":"DEMON","tier":"MEDIUM DEMON","col":"#94a3b8","stars":10,"bpm":162,"theme":15,"song":13,"seed":1414,"deco":"circuit","speed0":2,"sections":[{"mode":"cube","len":144,"hard":0.8,"w":{"block":2,"saw":1},"gap":0.78,"gmin":2,"v":1},{"mode":"ship","len":160,"ch":4,"hard":0.75,"shape":"step","sprd":4,"mini":true,"v":0},{"mode":"robot","len":80,"hard":0.6,"w":{"block":2},"gap":0.78,"gmin":2,"v":0},{"mode":"ship","len":128,"ch":4,"hard":0.8,"shape":"flat","spikes":1,"sprd":4,"v":0},{"mode":"cube","len":12,"hard":0.2,"speed":0.5,"v":0},{"mode":"cube","len":33,"hard":0.64,"fs":true,"flip":false,"v":0},{"mode":"cube","len":144,"hard":0.85,"speed":3,"gap":0.78,"gmin":2,"v":0}]},{"id":"deadlocked","name":"Deadlocked","diff":"DEMON","tier":"MEDIUM DEMON","col":"#b388ff","stars":10,"bpm":168,"theme":14,"song":19,"seed":2020,"deco":"hex","speed0":1,"sections":[{"mode":"cube","len":142,"hard":0.8,"w":{"block":2},"speed":1,"mini":false,"gap":0.78,"gmin":2,"v":0},{"mode":"wave","len":35,"ch":5,"hard":0.81,"shape":"zig","seg":3,"segr":2,"speed":3,"mini":false,"sprd":4,"v":0},{"mode":"ship","len":29,"ch":4,"hard":0.8200000000000001,"shape":"sine","speed":3,"mini":false,"sprd":4,"v":0},{"mode":"ball","len":28,"hard":0.8,"lay":"saws","speed":2,"mini":false,"slack":0,"v":0},{"mode":"ufo","len":24,"ch":5,"hard":0.81,"shape":"pillars","sp":8,"tips":true,"speed":2,"mini":true,"sprd":4,"saws":13,"v":0},{"mode":"cube","len":20,"hard":0.8200000000000001,"w":{"block":2},"speed":1,"mini":false,"gap":0.78,"gmin":2,"v":0},{"mode":"robot","len":20,"hard":0.8,"w":{"saw":2},"speed":3,"mini":false,"gap":0.78,"gmin":2,"v":0},{"mode":"ball","len":56,"hard":0.81,"lay":"towers","speed":2,"mini":true,"slack":0,"v":0},{"mode":"cube","len":48,"hard":0.8200000000000001,"w":{"spike":1,"block":1.3},"speed":1,"mini":false,"gap":0.78,"gmin":2,"v":0},{"mode":"robot","len":71,"hard":0.8,"w":{"spike":1.4,"orb":1.3},"speed":2,"mini":false,"gap":0.78,"gmin":2,"v":0},{"mode":"ship","len":74,"ch":3,"hard":0.81,"shape":"sine","speed":2,"mini":false,"sprd":4,"v":0},{"mode":"ufo","len":80,"ch":5,"hard":0.8200000000000001,"shape":"cave","sp":8,"tips":true,"speed":2,"mini":false,"sprd":4,"saws":13,"v":0},{"mode":"wave","len":62,"ch":5,"hard":0.8,"shape":"zig","seg":3,"segr":2,"speed":3,"mini":false,"sprd":4,"v":0},{"mode":"ship","len":63,"ch":4,"hard":0.81,"shape":"cave","speed":2,"mini":true,"sprd":4,"v":0},{"mode":"ball","len":8,"hard":0.8200000000000001,"lay":"spikes","speed":0.5,"mini":false,"slack":0,"v":0},{"mode":"ufo","len":28,"ch":5,"hard":0.8,"shape":"cave","sp":8,"tips":true,"speed":2,"mini":false,"sprd":4,"saws":13,"v":0},{"mode":"cube","len":42,"hard":0.81,"w":{"saw":2},"speed":1,"mini":false,"gap":0.78,"gmin":2,"v":0}],"exact":true},{"id":"echo_chamber","name":"Echo Chamber","diff":"DEMON","tier":"HARD DEMON","col":"#c084fc","stars":10,"bpm":165,"theme":1,"song":14,"seed":1515,"deco":"rings","speed0":1,"sections":[{"mode":"cube","len":192,"hard":0.85,"gap":0.74,"gmin":2,"v":3},{"mode":"wave","len":144,"ch":4,"hard":0.7,"shape":"zig","seg":3,"segr":2,"sprd":4,"mini":true,"v":0},{"mode":"swing","len":128,"ch":4,"hard":0.7,"shape":"sine","sprd":4,"v":0},{"mode":"cube","len":192,"hard":0.85,"speed":2,"w":{"orb":2},"gap":0.74,"gmin":2,"v":0},{"mode":"cube","len":39,"hard":0.68,"fs":true,"flip":false,"v":0},{"mode":"ufo","len":128,"ch":5,"hard":0.75,"shape":"pillars","sp":9,"sprd":4,"saws":12,"v":0},{"mode":"cube","len":128,"hard":0.88,"speed":2,"gap":0.74,"gmin":2,"v":1}]},{"id":"nine_circles","name":"Nine Circles","diff":"DEMON","tier":"HARD DEMON","col":"#ff8a80","stars":10,"bpm":176,"theme":21,"song":21,"seed":2222,"deco":"circles","speed0":1,"sections":[{"mode":"cube","len":62,"hard":0.6,"gap":0.74,"gmin":2,"v":0},{"mode":"cube","len":16,"hard":0.6,"flip":true,"gap":0.74,"gmin":2,"v":0},{"mode":"ship","len":118,"ch":4,"hard":0.65,"shape":"sine","speed":2,"sprd":4,"v":0},{"mode":"ball","len":122,"hard":0.65,"slack":0,"v":0},{"mode":"cube","len":34,"hard":0.5,"speed":0.5,"gap":0.74,"gmin":2,"v":0},{"mode":"wave","len":228,"ch":6,"hard":0.6,"shape":"zig","seg":3,"segr":3,"saws":14,"speed":3,"sprd":4,"v":0},{"mode":"wave","len":222,"ch":5,"hard":0.65,"mini":true,"shape":"zig","seg":4,"segr":3,"sprd":4,"v":0},{"mode":"cube","len":92,"hard":0.8,"speed":2,"mini":false,"gap":0.74,"gmin":2,"v":1},{"mode":"cube","len":48,"hard":0.8,"speed":1,"gap":0.74,"gmin":2,"v":1}]},{"id":"final_pulse","name":"Final Pulse","diff":"DEMON","tier":"INSANE DEMON","col":"#f0abfc","stars":10,"bpm":170,"theme":10,"song":15,"seed":1616,"deco":"stars","speed0":2,"sections":[{"mode":"cube","len":215,"hard":0.9,"gap":0.7,"gmin":2,"v":3},{"mode":"ship","len":165,"ch":3,"hard":0.85,"shape":"cave","sprd":4,"v":0},{"mode":"ball","len":165,"hard":0.8,"slack":0,"v":0},{"mode":"cube","len":12,"hard":0.2,"speed":0.5,"v":0},{"mode":"cube","len":33,"hard":0.72,"fs":true,"flip":false,"v":0},{"mode":"cube","len":231,"hard":0.95,"speed":3,"gap":0.7,"gmin":2,"v":7},{"mode":"wave","len":149,"ch":4,"hard":0.85,"speed":2,"shape":"zig","sprd":4,"mini":true,"v":0},{"mode":"ufo","len":132,"ch":5,"hard":0.85,"shape":"pillars","sp":8,"sprd":4,"saws":10,"v":0},{"mode":"cube","len":12,"hard":0.2,"speed":0.5,"v":0},{"mode":"cube","len":182,"hard":0.95,"speed":3,"gap":0.7,"gmin":2,"v":0}]},{"id":"bloodbath","name":"Bloodbath","diff":"DEMON","tier":"EXTREME DEMON","col":"#ff1744","stars":10,"bpm":175,"theme":16,"song":16,"seed":1717,"deco":"hell","speed0":1,"sections":[{"mode":"ship","len":87,"ch":3,"hard":0.97,"shape":"step","speed":1,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":19,"hard":0.98,"lay":"towers","speed":0.5,"mini":true,"slack":0,"v":0},{"mode":"ship","len":71,"ch":4,"hard":0.99,"shape":"sine","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":75,"hard":0.97,"lay":"saws","speed":0.5,"mini":false,"slack":0,"v":0},{"mode":"cube","len":23,"hard":0.98,"w":{"spike":1.4,"orb":1.3},"speed":0.5,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ball","len":23,"hard":0.99,"lay":"spikes","speed":1,"mini":false,"slack":0,"v":0},{"mode":"cube","len":31,"hard":0.97,"w":{"saw":2},"speed":1,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ship","len":8,"ch":3,"hard":0.98,"shape":"flat","speed":0.5,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"wave","len":8,"ch":4,"hard":0.99,"shape":"zig","seg":3,"segr":2,"speed":0.5,"mini":true,"sprd":2,"v":0},{"mode":"ufo","len":28,"ch":5,"hard":0.97,"shape":"cave","sp":8,"tips":true,"speed":1,"mini":false,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ship","len":99,"ch":4,"hard":0.98,"shape":"sine","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"cube","len":12,"hard":0.99,"w":{"saw":2},"speed":3,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ufo","len":63,"ch":5,"hard":0.97,"shape":"pillars","sp":8,"tips":true,"speed":3,"mini":true,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ball","len":72,"hard":0.98,"lay":"towers","speed":3,"mini":true,"slack":0,"v":0},{"mode":"cube","len":29,"hard":0.99,"w":{"spike":1.4,"orb":1.3},"speed":3,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ufo","len":31,"ch":5,"hard":0.97,"shape":"cave","sp":8,"tips":true,"speed":3,"mini":false,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ship","len":54,"ch":3,"hard":0.98,"shape":"step","speed":1,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":14,"hard":0.99,"lay":"spikes","speed":3,"mini":false,"slack":0,"v":0},{"mode":"ufo","len":23,"ch":5,"hard":0.97,"shape":"pillars","sp":8,"tips":true,"speed":3,"mini":false,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"wave","len":8,"ch":5,"hard":0.98,"shape":"zig","seg":3,"segr":2,"speed":0.5,"mini":false,"sprd":2,"v":0},{"mode":"ship","len":30,"ch":3,"hard":0.99,"shape":"step","speed":0.5,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"cube","len":43,"hard":0.97,"w":{"saw":2},"speed":0.5,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ball","len":26,"hard":0.98,"lay":"towers","speed":0.5,"mini":true,"slack":0,"v":0}],"exact":true},{"id":"bloodlust","name":"Bloodlust","diff":"DEMON","tier":"EXTREME DEMON","col":"#ff6d00","stars":10,"bpm":172,"theme":17,"song":17,"seed":1818,"deco":"hell","speed0":1,"sections":[{"mode":"ship","len":12,"ch":4,"hard":0.98,"shape":"step","speed":1,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"wave","len":125,"ch":4,"hard":0.99,"shape":"zig","seg":3,"segr":2,"speed":1,"mini":true,"sprd":2,"v":0},{"mode":"ball","len":25,"hard":0.99,"lay":"spikes","speed":0.5,"mini":true,"slack":0,"v":0},{"mode":"ship","len":71,"ch":4,"hard":0.98,"shape":"flat","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":75,"hard":0.99,"lay":"towers","speed":0.5,"mini":false,"slack":0,"v":0},{"mode":"cube","len":23,"hard":0.99,"w":{"block":2},"speed":0.5,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ball","len":68,"hard":0.98,"lay":"saws","speed":1,"mini":false,"slack":0,"v":0},{"mode":"ship","len":8,"ch":3,"hard":0.99,"shape":"flat","speed":0.5,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"wave","len":8,"ch":4,"hard":0.99,"shape":"zig","seg":3,"segr":2,"speed":0.5,"mini":true,"sprd":2,"v":0},{"mode":"ufo","len":28,"ch":5,"hard":0.98,"shape":"cave","sp":8,"tips":true,"speed":1,"mini":false,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ship","len":99,"ch":4,"hard":0.99,"shape":"sine","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"cube","len":12,"hard":0.99,"w":{"saw":2},"speed":3,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ufo","len":84,"ch":5,"hard":0.98,"shape":"pillars","sp":8,"tips":true,"speed":3,"mini":true,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ship","len":8,"ch":4,"hard":0.99,"shape":"cave","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":9,"hard":0.99,"lay":"spikes","speed":3,"mini":true,"slack":0,"v":0},{"mode":"cube","len":30,"hard":0.98,"w":{"block":2},"speed":0.5,"mini":true,"gap":0.5,"gmin":2,"v":1},{"mode":"ufo","len":19,"ch":5,"hard":0.99,"shape":"pillars","sp":8,"tips":true,"speed":3,"mini":false,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ship","len":54,"ch":3,"hard":0.99,"shape":"cave","speed":1,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":14,"hard":0.98,"lay":"saws","speed":3,"mini":false,"slack":0,"v":0},{"mode":"ufo","len":17,"ch":5,"hard":0.99,"shape":"cave","sp":8,"tips":true,"speed":3,"mini":true,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"wave","len":8,"ch":5,"hard":0.99,"shape":"zig","seg":3,"segr":2,"speed":0.5,"mini":false,"sprd":2,"v":0},{"mode":"ship","len":30,"ch":3,"hard":0.98,"shape":"cave","speed":0.5,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"cube","len":42,"hard":0.99,"w":{"pad":2,"orb":1.5},"speed":0.5,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ball","len":17,"hard":0.99,"lay":"spikes","speed":0.5,"mini":true,"slack":0,"v":0},{"mode":"cube","len":22,"hard":0.98,"w":{"spike":1.4,"orb":1.3},"speed":1,"mini":true,"gap":0.5,"gmin":2,"v":0},{"mode":"ship","len":19,"ch":4,"hard":0.99,"shape":"cave","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"robot","len":35,"hard":0.99,"w":{"saw":2},"speed":3,"mini":true,"gap":0.5,"gmin":2,"v":0},{"mode":"wave","len":8,"ch":5,"hard":0.98,"shape":"zig","seg":3,"segr":2,"speed":0.5,"mini":false,"sprd":2,"v":0},{"mode":"ufo","len":191,"ch":5,"hard":0.99,"shape":"pillars","sp":8,"tips":true,"speed":3,"mini":true,"sprd":4,"spikes":1,"saws":7,"v":0},{"mode":"ship","len":35,"ch":4,"hard":0.99,"shape":"cave","speed":3,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"cube","len":30,"hard":0.98,"w":{"block":2},"speed":3,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"wave","len":66,"ch":4,"hard":0.99,"shape":"zig","seg":3,"segr":2,"speed":3,"mini":true,"sprd":2,"v":0},{"mode":"ship","len":30,"ch":4,"hard":0.99,"shape":"step","speed":3,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"wave","len":31,"ch":5,"hard":0.98,"shape":"zig","seg":3,"segr":2,"speed":0.5,"mini":false,"sprd":2,"v":0},{"mode":"cube","len":8,"hard":0.99,"w":{"spike":1.4,"orb":1.3},"speed":1,"mini":false,"gap":0.5,"gmin":2,"v":0}],"exact":true},{"id":"sonic_wave","name":"Sonic Wave","diff":"DEMON","tier":"EXTREME DEMON","col":"#40c4ff","stars":10,"bpm":180,"theme":9,"song":18,"seed":1919,"deco":"circles","speed0":1,"sections":[{"mode":"cube","len":133,"hard":0.98,"w":{"block":2},"speed":1,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"ship","len":147,"ch":3,"hard":0.99,"shape":"cave","speed":2,"mini":false,"sprd":4,"spikes":1,"v":0},{"mode":"ball","len":137,"hard":0.99,"lay":"spikes","speed":0.5,"mini":false,"slack":0,"v":0},{"mode":"wave","len":133,"ch":5,"hard":0.98,"shape":"zig","seg":3,"segr":2,"saws":10,"speed":3,"mini":false,"sprd":2,"v":0},{"mode":"wave","len":196,"ch":4,"hard":0.99,"shape":"zig","seg":3,"segr":2,"speed":3,"mini":true,"sprd":2,"v":0},{"mode":"ship","len":32,"ch":4,"hard":0.99,"shape":"cave","speed":3,"mini":true,"sprd":4,"spikes":1,"v":0},{"mode":"cube","len":127,"hard":0.98,"w":{"saw":2},"speed":0.5,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"wave","len":229,"ch":5,"hard":0.99,"shape":"zig","seg":3,"segr":2,"saws":10,"speed":3,"mini":false,"sprd":2,"v":0},{"mode":"cube","len":82,"hard":0.99,"w":{"spike":1,"block":1.3},"speed":0.5,"mini":false,"gap":0.5,"gmin":2,"v":0},{"mode":"wave","len":151,"ch":5,"hard":0.98,"shape":"zig","seg":3,"segr":2,"saws":10,"speed":3,"mini":false,"sprd":2,"v":0}],"exact":true}];
 // Scenery per level: [type, every [min,max] columns, rows [min,max], scale [min,max], opacity, angle]
 const DECO_STYLES = {
   grid:     [['d_grid', [3, 6], [1, 8], [1.6, 2.6], .13], ['d_sparkle', [6, 10], [3, 9], [.4, .8], .5]],
@@ -1365,10 +1464,27 @@ function decorateLevel(l, style, seed) {
   });
   out.forEach(o => l.objects.push(o));
 }
+const remix = c => {
+  if (c.fs || c.mini || c.flip || c.shape === 'pillars' || c.len < 50) return [c];
+  const part = (f, x, i) => Object.assign({}, c, x, { len: Math.round(c.len * f), v: (c.v || 0) + i * 7 });
+  if (c.mode === 'cube') return [part(.45, {}, 0), part(.35, { mini: true }, 1), part(.35, { flip: true }, 2)];
+  if (c.mode === 'ship' || c.mode === 'wave' || c.mode === 'ufo') return [part(.55, {}, 0), part(.5, { mini: true }, 1)];
+  return [c];
+};
+const RANKS = ['EASY', 'NORMAL', 'HARD', 'HARDER', 'INSANE', 'EASY DEMON', 'MEDIUM DEMON', 'HARD DEMON', 'INSANE DEMON', 'EXTREME DEMON'];
+const FLAVORS = [{ saw: 5 }, { orb: 6 }, { pad: 6 }, { block: 4 }, { deck: 4 }, { spike: 3 }, { saw: 3, pad: 3 }, { orb: 3, block: 3 }];
+const EXTRA = ['robot', 'ball', 'ufo', 'ship', 'spider', 'swing', 'wave'];
+// harder by rank, with each level favouring its own obstacles and getting its own extra mode
+const tune = (s, idx) => {
+  const rank = Math.max(0, RANKS.indexOf(s.tier)), floor = [0, .15, .35, .45, .6, .65, .7, .78, .86, .95][rank];
+  const list = s.sections.flatMap(remix).map(c => Object.assign({}, c, { hard: Math.max(c.hard || 0, floor), w: Object.assign({}, c.w, FLAVORS[idx % FLAVORS.length]) }));
+  list.splice(1 + idx % list.length, 0, { mode: EXTRA[idx % EXTRA.length], len: 40 + rank * 4, hard: floor, v: 50 + idx, ch: rank < 5 ? 5 : 4, shape: ['cave', 'sine', 'step', 'flat'][idx % 4], w: FLAVORS[(idx + 3) % FLAVORS.length] });
+  return { rank, sections: list };
+};
 const LV = s => {
   const th = THEMES[s.theme % THEMES.length];
   const l = beatSnapLevel(Object.assign({ id: s.id, name: s.name, diff: s.diff, tier: s.tier, diffColor: s.col, stars: s.stars, bpm: s.bpm, theme: s.theme, themeKey: s.theme, song: s.song,
-    bg1: th.bg1, bg2: th.bg2, ground: th.ground, accent: th.accent }, LevelGen.build(s)));
+    bg1: th.bg1, bg2: th.bg2, ground: th.ground, accent: th.accent }, LevelGen.build(Object.assign({ spiky: true }, s, tune(s, OFFICIAL_SPECS.indexOf(s))))));
   decorateLevel(l, s.deco, s.seed);
   return l;
 };
@@ -1377,7 +1493,7 @@ const OFFICIAL_LEVELS = OFFICIAL_SPECS.map(LV);
   const NEED = [5, 7, 9, 12, 14, 17, 20, 23, 26, 30];   // Glitch Garden ... Sonic Wave, rising with the demon tier
   OFFICIAL_LEVELS.forEach((l, i) => { COIN_UNLOCK[i] = l.diff === 'DEMON' ? NEED[dn++] : 0; });
 }
-// Anything resting on a slab sits on top of it, and every gate runs floor to ceiling so none can be missed.
+// Anything resting on a slab sits on top of it. Portals are regular size and sit where the player will be (only ball / spider / spam-flip gates run floor to ceiling).
 function snapSlabs(objs) {
   const slabs = new Set();
   for (const o of objs) if (o.t === 'slab') slabs.add(o.x + ',' + o.y);
@@ -1388,7 +1504,40 @@ function snapSlabs(objs) {
     }
   }
 }
-OFFICIAL_LEVELS.forEach(l => { snapSlabs(l.objects); l.objects.forEach(o => { if (isPortalType(o.t)) { o.tall = true; o.y = 0; } }); });
+OFFICIAL_LEVELS.forEach(l => { snapSlabs(l.objects); });
+const NEW_NAMES = { clubstep: 'Marrow Engine', deadlocked: 'Iron Verdict', nine_circles: 'Halo Descent', bloodbath: 'Scarlet Foundry', bloodlust: 'Vermilion Hunger', sonic_wave: 'Shatterline' };
+OFFICIAL_LEVELS.forEach(l => { l.name = NEW_NAMES[l.id] || l.name; });
+// balance pass: obstacles removed where an automated play-through could not get past
+const FIXES = {"quantum_shift":[[858,862,0]],"crimson_edge":[[257,261,0],[1035,1039,0]],"neon_abyss":[[164,168,0],[1001,1005,0]],"pulse_gauntlet":[[258,262,0],[630,634,0],[673,677,0],[707,711,0]],"solar_flare":[[356,360,0]],"glitch_garden":[[73,77,0],[216,220,0]],"clubstep":[[709,713,0],[708,714,1],[931,935,0],[930,936,1],[1140,1144,0],[1139,1145,1],[1154,1158,0],[1153,1159,1],[1158,1162,0],[1157,1163,1],[1162,1166,0],[1161,1167,1],[1166,1170,0],[1165,1171,1],[1170,1174,0],[1169,1175,1]],"iron_horizon":[[151,155,0]],"deadlocked":[[237,241,0],[1434,1438,0],[1433,1439,1]],"echo_chamber":[[44,48,0],[764,768,0],[784,788,0],[919,923,0],[1290,1294,0],[1317,1321,0]],"final_pulse":[[139,143,0],[1167,1171,0],[1166,1172,1],[1828,1832,0],[1827,1833,1]],"sonic_wave":[[27,31,0]]};
+OFFICIAL_LEVELS.forEach(l => (FIXES[l.id] || []).forEach(([a, b, blocks]) => {
+  l.objects = l.objects.filter(o => !(o.x >= a && o.x <= b && (/^(spike|saw)/.test(o.t) || (blocks && (o.t === 'block' || o.t === 'slab')))));
+}));
+// Each wave challenge is carved around a route the wave can really fly (45 degrees, or 2:1 when mini), so it is always beatable.
+function waveObjects(i) {
+  const t = i / 49, r = LevelGen.mkRng(7000 + i * 131), objs = [], route = [];
+  const count = Math.min(4, 1 + Math.floor(i / 8)), len = 50 + Math.floor(i / 2);
+  let x = 14, speed = 1, mini = false, grav = false, mirror = false;
+  const gate = type => { objs.push({ t: type, x, y: 0, tall: true }); x += 3; };
+  for (let k = 0; k < count; k++) {
+    const sp = Math.min(3, 1 + Math.floor(i / 18) + (i >= 10 && k % 2 ? 1 : 0)), mi = i >= 8 && (k + i) % 2 === 1;
+    const gv = i >= 15 && k % 2 === 1, mr = i >= 28 && k === 2;
+    if (sp !== speed) { speed = sp; gate('speed_' + sp); }
+    if (mi !== mini) { mini = mi; gate(mi ? 'size_mini' : 'size_norm'); }
+    if (gv !== grav) { grav = gv; gate(gv ? 'grav_down' : 'grav_up'); }
+    if (mr !== mirror) { mirror = mr; gate(mr ? 'mirror_on' : 'mirror_off'); }
+    x += 8;
+    const y = LevelGen.carve(objs, x, len, r, 1.6 - 0.8 * t, Math.max(2, Math.round(5 - 3 * t)), mini ? 2 : 1, i >= 12);
+    route.push({ x, y }); x += len + 3;
+  }
+  objs.push({ t: 'finish', x: x + 8, y: 0 });
+  return { objs, route };
+}
+const WAVE_LEVELS = Array.from({ length: 50 }, (_, i) => {
+  const name = ['Spark', 'Drift', 'Surge', 'Fracture', 'Tempest', 'Abyss', 'Vortex', 'Eclipse', 'Nova', 'Oblivion'][Math.floor(i / 5)] + ' ' + ['I', 'II', 'III', 'IV', 'V'][i % 5];
+  const th = THEMES[i % THEMES.length];
+  return beatSnapLevel({ id: 'wave_' + (i + 1), name, diff: i < 15 ? 'NORMAL' : i < 32 ? 'HARD' : 'INSANE', diffColor: '#00e5ff', stars: 2 + Math.floor(i / 6), bpm: 128 + i, theme: i % THEMES.length, themeKey: i % THEMES.length, song: i % 8,
+    bg1: th.bg1, bg2: th.bg2, ground: th.ground, accent: th.accent, startMode: 'wave', startSpeed: 1, objects: waveObjects(i).objs });
+});
 
 function coinsOwned() {
   let n = 0;
@@ -1897,7 +2046,7 @@ const Game = {
       const outer = { x: p.x, y: p.y, w: sz, h: sz };
       const inner = { x: p.x + rim, y: p.y + rim, w: sz - rim * 2, h: sz - rim * 2 };
       const oy = o.y * BLOCK;
-      const hit = p.mode === 'wave' ? { x: p.x + sz * 0.27, y: p.y + sz * 0.27, w: sz * 0.46, h: sz * 0.46 } : outer;
+      const hit = p.mode === 'wave' ? { x: p.x + sz * 0.27, y: p.y + sz * 0.27, w: sz * 0.46, h: sz * 0.46 } : p.mode === 'cube' ? { x: p.x + sz * 0.12, y: p.y, w: sz * 0.76, h: sz } : outer;   // slimmer cube hitbox so triple spikes are fair
 
       if (o.t === 'block' || o.t === 'slab') {
         const bh = o.t === 'slab' ? BLOCK * 0.5 : BLOCK;
@@ -1955,7 +2104,7 @@ const Game = {
         if (p.x >= ox - BLOCK * 0.2) { this.winLevel(); return; }
       }
       else if (o.t.startsWith('pad_') && !o._used) {
-        if (overlap(outer, { x: ox, y: oy, w: BLOCK, h: BLOCK * 0.3 })) {
+        if (o.a ? obbHit(ox + BLOCK / 2 - 0.35 * BLOCK * Math.sin(o.a * Math.PI / 180), oy + BLOCK / 2 - 0.35 * BLOCK * Math.cos(o.a * Math.PI / 180), BLOCK / 2, BLOCK * 0.15, o.a * Math.PI / 180, outer) : overlap(outer, { x: ox, y: oy, w: BLOCK, h: BLOCK * 0.3 })) {
           o._used = true;
           AudioEngine.sfx('pad');
           this.spawnBurst(ox + BLOCK / 2, oy + 12, '#ffe600', 6);
@@ -1989,7 +2138,8 @@ const Game = {
         }
       }
       else if (!o._used && isPortalType(o.t)) {
-        if (overlap(outer, portalBox(o))) {
+        const gb = portalBox(o);
+        if (o.a ? obbHit(gb.x + gb.w / 2, gb.y + gb.h / 2, gb.w / 2, gb.h / 2, o.a * Math.PI / 180, outer) : overlap(outer, gb)) {
           o._used = true; this._portalHit = true;
           AudioEngine.sfx('portal');
           
@@ -2020,7 +2170,10 @@ const Game = {
           else if (o.t === 'speed_1') p.speed = 1;
           else if (o.t === 'speed_2') p.speed = 2;
           else if (o.t === 'speed_3') p.speed = 3;
-          else if (o.t === 'speed_4') p.speed = 4;
+          else if (o.t === 'speed_4') p.speed = 4;          else if (o.t === 'tp_in') {   // teleport: jump to the next orange exit portal, keeping the height difference
+            let out = null; for (const q of this.activeLevel.objects) if (q.t === 'tp_out' && q.x >= o.x - 0.01 && (!out || q.x < out.x)) out = q;
+            if (out) { out._used = true; p.x = Math.max(p.x, out.x * BLOCK); p.y = Math.max(0, Math.min(CEILING_ROWS * BLOCK - this.pSize(), p.y + (out.y - o.y) * BLOCK)); }
+          }
           else if (o.t === 'mirror_on') this.mirrorTarget = 1;
           else if (o.t === 'mirror_off') this.mirrorTarget = 0;
         }
@@ -2148,11 +2301,16 @@ function drawIconShape(c, mode, size, col1, col2, glow, style = 0, legPhase = 0)
     if (d === 3) rect(-.8, .02, 1.6, .15, g2, .04);
     [-.45, 0, .45].forEach((x, k) => circ(x, .27, .1, d === 3 ? g2 : (k === 1 ? '#ffe047' : W)));
   } else if (mode === 'wave') {
-    c.fillStyle = g1; iconBody(c, shape, h);
-    if (d === 0) poly([[.3, 0], [-.5, -.28], [-.5, .28]], g2);
-    else if (d === 1) { poly([[.5, 0], [-.05, -.34], [-.05, .34]], g2); poly([[-.1, 0], [-.6, -.26], [-.6, .26]], W); }
-    else if (d === 2) { eye(-.05, 0, .26, 1); }
-    else { rect(-.7, -.1, 1.05, .2, g2, .05); poly([[.4, 0], [.15, -.2], [.15, .2]], W); }
+    // the chosen icon shape is the dart; the style number picks its inner markings, so every wave icon stays different
+    const sp = Array.isArray(shape) ? shape : ICON_SHAPES.wave[0];
+    const pathOf = s => { c.beginPath(); sp.forEach((q, k) => k ? c.lineTo(q[0] * h * s, q[1] * h * s) : c.moveTo(q[0] * h * s, q[1] * h * s)); c.closePath(); };
+    pathOf(1); c.fillStyle = g1; c.fill(); c.stroke();
+    c.save(); c.shadowBlur = 0;
+    if (d === 0) { pathOf(.55); c.fillStyle = g2; c.fill(); pathOf(.2); c.fillStyle = W; c.fill(); }
+    else if (d === 1) { c.fillStyle = g2; c.fillRect(-.55 * h, -.16 * h, 1.2 * h, .32 * h); c.fillStyle = W; c.fillRect(0, -.06 * h, .6 * h, .12 * h); }
+    else if (d === 2) { pathOf(.62); c.fillStyle = g2; c.fill(); c.beginPath(); c.arc(.1 * h, 0, .15 * h, 0, 7); c.fillStyle = W; c.fill(); }
+    else { c.fillStyle = g2; c.beginPath(); c.moveTo(.95 * h, 0); c.lineTo(-.1 * h, -.34 * h); c.lineTo(-.1 * h, .34 * h); c.closePath(); c.fill(); c.fillStyle = W; c.beginPath(); c.arc(-.5 * h, 0, .15 * h, 0, 7); c.fill(); }
+    c.restore();
   } else if (mode === 'robot') {
     const lg = Math.sin(legPhase) * h * .28;
     c.fillStyle = g2;
@@ -2242,9 +2400,19 @@ function drawDeco(c, o, sx, sy, bs, sc, time) {
   }
   c.restore();
 }
+const isTurnable = t => /^(pad_|orb_|saw)/.test(t) || isPortalType(t);
 function renderObject(o, wx, wy, sc, time, ctx = MAIN_CTX) {
   if (o.op && o.op < 1 && (isDecoType(o.t) || o.t === 'block' || o.t === 'slab')) { ctx.save(); ctx.globalAlpha *= o.op; renderObject0(o, wx, wy, sc, time, ctx); ctx.restore(); }
-  else renderObject0(o, wx, wy, sc, time, ctx);
+  else if (o.a && isTurnable(o.t)) {
+    const sp = isPortalType(o.t) ? portalSpec(o.t, o.tall) : { w: 1, h: 1 };
+    const cx = wx((o.x + sp.w / 2) * BLOCK), cy = wy((o.y + sp.h / 2) * BLOCK), flip = o.a > 90 && o.a < 270, text = ctx.fillText;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(o.a * Math.PI / 180); ctx.translate(-cx, -cy);
+    // labels stay readable on an upside-down object
+    if (flip) ctx.fillText = function (t, x, y) { this.save(); this.translate(x, y); this.rotate(Math.PI); text.call(this, t, 0, 0); this.restore(); };
+    renderObject0(o, wx, wy, sc, time, ctx);
+    if (flip) delete ctx.fillText;
+    ctx.restore();
+  } else renderObject0(o, wx, wy, sc, time, ctx);
 }
 function renderObject0(o, worldToScreenX, worldToScreenY, sc, time, ctx = MAIN_CTX) {
   const sx = worldToScreenX(o.x * BLOCK);
@@ -2389,6 +2557,15 @@ function renderObject0(o, worldToScreenX, worldToScreenY, sc, time, ctx = MAIN_C
     const halfW = (right - left) / 2 - bs * 0.06;
     const bodyTop = top + bs * 0.10, bodyH = gateH - bs * 0.16;
     ctx.save();
+    // full-height gates still catch you anywhere, but the ring is drawn regular sized: at your height while playing, at the base of the gate in the editor
+    let pTop = top, pBot = bottom;
+    if (o.tall && gateH > bs * 3.4) {
+      const ringH = bs * 3;
+      if (Game.screen === 'PLAY' && Game.p) { const mid = worldToScreenY(Game.p.y + Game.pSize() / 2); const c0 = Math.max(top + ringH / 2, Math.min(bottom - ringH / 2, mid)); pTop = c0 - ringH / 2; pBot = c0 + ringH / 2; }
+      else { pBot = bottom; pTop = bottom - ringH; ctx.save(); ctx.setLineDash([bs * 0.12, bs * 0.2]); ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, bottom); ctx.stroke(); ctx.restore(); }
+    }
+    drawGDPortal(ctx, o.t, cx, pTop, pBot, halfW, bs, sc, time);
+    ctx.restore(); return;
     if (o.t.startsWith('speed_')) {
       const spd = o.t === 'speed_05' ? 1 : +o.t.slice(6);
       const sp = { speed_05:'#ff9a1f', speed_1:'#38bdf8', speed_2:'#22e06b', speed_3:'#e040fb', speed_4:'#ff3344' }[o.t] || col;
@@ -2485,6 +2662,82 @@ function renderObject0(o, worldToScreenX, worldToScreenY, sc, time, ctx = MAIN_C
   }
 }
 
+
+// ---- Portals drawn like the Geometry Dash art: a glowing ring with a dark back, drifting pixels and an icon disc ----
+function drawGDPortal(c, t, cx, top, bottom, halfW, bs, sc, time) {
+  const MC = { cube: '#00ff88', ship: '#ff66d9', ball: '#ff3344', ufo: '#ff9a3c', wave: '#00e5ff', robot: '#e5e7eb', spider: '#a855f7', swing: '#ffe600' };
+  let col = '#ffffff', kind = 'ring', icon = null, g = '';
+  if (t.startsWith('portal_')) { icon = t.slice(7); col = MC[icon] || '#fff'; kind = 'mode'; }
+  else if (t === 'grav_down') { col = '#38bdf8'; kind = 'grav'; g = 'down'; }
+  else if (t === 'grav_up') { col = '#ffe600'; kind = 'grav'; g = 'up'; }
+  else if (t === 'grav_toggle') { col = '#00ff88'; kind = 'grav'; g = 'both'; }
+  else if (t === 'size_mini') { col = '#ff66d9'; kind = 'size'; g = 'mini'; }
+  else if (t === 'size_norm') { col = '#22e06b'; kind = 'size'; g = 'norm'; }
+  else if (t.startsWith('speed_')) { col = ({ speed_05: '#ff9a1f', speed_1: '#38bdf8', speed_2: '#22e06b', speed_3: '#e040fb', speed_4: '#ff3344' })[t] || '#38bdf8'; kind = 'speed'; }
+  else if (t === 'mirror_on') { col = '#ff9a1f'; kind = 'mirror'; g = 'L'; }
+  else if (t === 'mirror_off') { col = '#38bdf8'; kind = 'mirror'; g = 'R'; }
+  else if (t === 'tp_in') { col = '#38bdf8'; kind = 'tele'; }
+  else if (t === 'tp_out') { col = '#ff9a1f'; kind = 'tele'; }
+  const cy = (top + bottom) / 2, ry = Math.max(bs * 0.6, (bottom - top) / 2 - bs * 0.05), rx = Math.min(Math.max(halfW * 0.5, bs * 0.2), bs * 0.34);
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  const ell = (ox, w) => { c.beginPath(); c.ellipse(cx + ox, cy, rx * w, ry, 0, 0, Math.PI * 2); };
+  if (kind === 'mode' || kind === 'tele') {            // dark ribbed back of the gate
+    ell(rx * 0.95, 1); c.fillStyle = 'rgba(0,0,0,0.88)'; c.fill();
+    c.save(); ell(rx * 0.95, 1); c.clip();
+    c.fillStyle = col + '40';
+    for (let k = 0; k < 28; k++) { const yy = cy - ry + (k + 0.5) * (ry * 2 / 28); c.fillRect(cx + rx * 0.2, yy, rx * 1.7, Math.max(1, 1.4 * sc)); }
+    c.restore();
+    c.lineWidth = 3 * sc; c.strokeStyle = col + 'aa'; ell(rx * 0.95, 1); c.stroke();
+  } else if (kind !== 'mirror' && kind !== 'speed') {
+    ell(0, 1); const gr = c.createLinearGradient(cx - rx, 0, cx + rx, 0); gr.addColorStop(0, col + '10'); gr.addColorStop(1, col + '55'); c.fillStyle = gr; c.fill();
+  }
+  if (kind === 'mirror') {                              // a big triangle outline pointing the way the screen will face
+    const dir = g === 'L' ? -1 : 1, w = rx * 1.5, h = Math.min(ry, bs * 1.5);
+    c.beginPath(); c.moveTo(cx - dir * w, cy - h); c.lineTo(cx + dir * w, cy); c.lineTo(cx - dir * w, cy + h); c.closePath();
+    c.fillStyle = col + '22'; c.fill();
+    c.lineWidth = 9 * sc; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.stroke();
+    c.shadowColor = col; c.shadowBlur = 16 * sc; c.lineWidth = 5 * sc; c.strokeStyle = col; c.stroke(); c.shadowBlur = 0;
+    c.lineWidth = 1.6 * sc; c.strokeStyle = '#fff'; c.stroke();
+  } else if (kind === 'speed') {                        // ring + stacked chevrons
+    ell(0, 1); c.fillStyle = col + '22'; c.fill();
+    c.lineWidth = 9 * sc; c.strokeStyle = 'rgba(0,0,0,0.55)'; ell(0, 1); c.stroke();
+    c.shadowColor = col; c.shadowBlur = 16 * sc; c.lineWidth = 5 * sc; c.strokeStyle = col; ell(0, 1); c.stroke(); c.shadowBlur = 0;
+    const dir = t === 'speed_05' ? -1 : 1, n = t === 'speed_05' || t === 'speed_1' ? 1 : t === 'speed_2' ? 2 : t === 'speed_3' ? 3 : 4;
+    c.lineWidth = 5 * sc; c.strokeStyle = '#fff'; c.shadowColor = col; c.shadowBlur = 10 * sc;
+    for (let k = 0; k < n; k++) { const x0 = cx + (k - (n - 1) / 2) * rx * 0.62 * dir, h = bs * 0.22; c.beginPath(); c.moveTo(x0 - dir * h * 0.5, cy - h); c.lineTo(x0 + dir * h * 0.5, cy); c.lineTo(x0 - dir * h * 0.5, cy + h); c.stroke(); }
+    c.shadowBlur = 0;
+  } else {
+    c.lineWidth = 11 * sc; c.strokeStyle = 'rgba(0,0,0,0.6)'; ell(0, 1); c.stroke();
+    c.shadowColor = col; c.shadowBlur = 20 * sc; c.lineWidth = 6 * sc; c.strokeStyle = col; ell(0, 1); c.stroke(); c.shadowBlur = 0;
+    c.lineWidth = 1.8 * sc; c.strokeStyle = 'rgba(255,255,255,0.85)'; ell(0, 0.86); c.stroke();
+    c.fillStyle = col; for (const sy of [-1, 1]) { c.beginPath(); c.arc(cx, cy + sy * (ry + bs * 0.06), Math.max(2, 3.2 * sc), 0, 7); c.fill(); }
+  }
+  // icon disc
+  const dx = kind === 'mode' ? rx * 0.55 : 0, dr = Math.min(bs * 0.3, Math.max(rx * 1.15, bs * 0.2));
+  if (kind !== 'mirror' && kind !== 'speed' && kind !== 'tele') {
+    c.beginPath(); c.arc(cx + dx, cy, dr, 0, 7); c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 10 * sc; c.fill(); c.shadowBlur = 0;
+    c.lineWidth = 2.5 * sc; c.strokeStyle = 'rgba(255,255,255,0.9)'; c.stroke();
+    c.save(); c.translate(cx + dx, cy);
+    if (kind === 'mode') drawIconShape(c, icon, dr * 1.35, '#ffffff', '#00000066', false, 0, time * 4);
+    else if (kind === 'grav') {
+      c.fillStyle = '#fff'; const s = dr * 0.55;
+      const tri = (dy, up) => { c.beginPath(); c.moveTo(-s, dy + (up ? s * 0.5 : -s * 0.5)); c.lineTo(s, dy + (up ? s * 0.5 : -s * 0.5)); c.lineTo(0, dy + (up ? -s * 0.5 : s * 0.5)); c.closePath(); c.fill(); };
+      if (g === 'down') tri(0, false); else if (g === 'up') tri(0, true); else { tri(-s * 0.7, true); tri(s * 0.7, false); }
+    } else if (kind === 'size') {
+      c.strokeStyle = '#fff'; c.lineWidth = 2.6 * sc; const s = g === 'mini' ? dr * 0.32 : dr * 0.62; c.strokeRect(-s, -s, s * 2, s * 2);
+    }
+    c.restore();
+  }
+  // pixels drifting off the ring
+  const n = kind === 'mirror' ? 8 : 14;
+  for (let i = 0; i < n; i++) {
+    const ph = (time * 0.9 + i * 0.37) % 1, a = i * 2.399 + Math.floor(time * 0.9 + i * 0.37) * 1.7;
+    const px = cx + Math.cos(a) * rx * 1.15 + (kind === 'mode' || kind === 'tele' ? ph * rx * 1.6 : (ph - 0.5) * rx * 0.8), py = cy + Math.sin(a * 1.3) * ry * 0.95;
+    c.globalAlpha = (1 - ph) * 0.9; c.fillStyle = i % 3 === 0 ? '#ffffff' : col; const s = Math.max(1.6, (2 + (i % 3)) * sc); c.fillRect(px, py, s, s);
+  }
+  c.globalAlpha = 1; c.restore();
+}
+
 function renderHitboxes(worldToScreenX, worldToScreenY, sc) {
   const bs = BLOCK * sc;
   ctx.save(); ctx.lineWidth = 2;
@@ -2538,19 +2791,33 @@ function hexRGBA(hex, a) {
 // Real wave look: a flat ribbon with sharp corners, a bright core, fading out behind it.
 function drawWaveTrail(pts, size, alpha, sc, wx, wy) {
   if (pts.length < 2) return;
-  const ic = Storage.data.icon, w = BLOCK * 0.27 * size * sc;
-  const head = wx(pts[pts.length - 1].x), tail = head - BLOCK * 7 * sc;
-  const path = () => { ctx.beginPath(); pts.forEach((pt, i) => { const x = wx(pt.x), y = wy(pt.y); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); };
-  ctx.save();
-  ctx.lineJoin = 'miter'; ctx.miterLimit = 12; ctx.lineCap = 'butt';
+  const ic = Storage.data.icon, W = BLOCK * 0.36 * size * sc;
+  const Q = [];
+  for (const p of pts) { const q = { x: wx(p.x), y: wy(p.y) }; if (!Q.length || Math.hypot(q.x - Q[Q.length - 1].x, q.y - Q[Q.length - 1].y) > 0.4) Q.push(q); }
+  if (Q.length < 2) return;
+  const n = Q.length, head = Q[n - 1].x, tail = head - BLOCK * 7 * sc;
+  const dir = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; };
+  // a constant-width ribbon with sharp mitred corners, cut square at the tail
+  const ribbon = width => {
+    const Lf = [], Rt = [];
+    for (let i = 0; i < n; i++) {
+      const d1 = i === 0 ? dir(Q[0], Q[1]) : dir(Q[i - 1], Q[i]), d2 = i === n - 1 ? dir(Q[n - 2], Q[n - 1]) : dir(Q[i], Q[i + 1]);
+      const n1 = { x: -d1.y, y: d1.x }, n2 = { x: -d2.y, y: d2.x };
+      let mx = n1.x + n2.x, my = n1.y + n2.y; const ml = Math.hypot(mx, my);
+      let k = 1; if (ml < 1e-3) { mx = n1.x; my = n1.y; } else { mx /= ml; my /= ml; k = 1 / Math.max(0.5, mx * n1.x + my * n1.y); }
+      const off = width / 2 * Math.min(k, 2);
+      Lf.push([Q[i].x + mx * off, Q[i].y + my * off]); Rt.push([Q[i].x - mx * off, Q[i].y - my * off]);
+    }
+    ctx.beginPath(); Lf.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let i = n - 1; i >= 0; i--) ctx.lineTo(Rt[i][0], Rt[i][1]); ctx.closePath();
+  };
+  ctx.save(); ctx.lineJoin = 'miter';
   const g1 = ctx.createLinearGradient(tail, 0, head, 0);
-  g1.addColorStop(0, hexRGBA(ic.col2, 0)); g1.addColorStop(0.7, hexRGBA(ic.col2, 0.85 * alpha)); g1.addColorStop(1, hexRGBA(ic.col2, alpha));
+  g1.addColorStop(0, hexRGBA(ic.col2, 0)); g1.addColorStop(0.65, hexRGBA(ic.col2, 0.8 * alpha)); g1.addColorStop(1, hexRGBA(ic.col2, alpha));
   const g2 = ctx.createLinearGradient(tail, 0, head, 0);
-  g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.7, `rgba(255,255,255,${0.8 * alpha})`); g2.addColorStop(1, `rgba(255,255,255,${alpha})`);
-  if (!Storage.data.settings.ldm) { ctx.shadowColor = ic.col2; ctx.shadowBlur = 14 * sc * alpha; }
-  ctx.strokeStyle = g1; ctx.lineWidth = w; path(); ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = g2; ctx.lineWidth = w * 0.4; path(); ctx.stroke();
+  g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.65, `rgba(255,255,255,${0.75 * alpha})`); g2.addColorStop(1, `rgba(255,255,255,${alpha})`);
+  if (!Storage.data.settings.ldm) { ctx.shadowColor = ic.col2; ctx.shadowBlur = 16 * sc * alpha; }
+  ctx.fillStyle = g1; ribbon(W); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = g2; ribbon(W * 0.38); ctx.fill();
   ctx.restore();
 }
 
@@ -2795,13 +3062,13 @@ const Editor = {
   brushR: 0,
   rotStep: 90, sub: {}, brushA: 0, brushC: 0, brushK: 1, snap: 0.5,
   isDeco(o) { return isDecoType(o.t); },
-  rotatable(o) { return o.t === 'spike' || o.t === 'spike_down' || o.t === 'spike_sm' || isDecoType(o.t); },
+  rotatable(o) { return o.t === 'spike' || o.t === 'spike_down' || o.t === 'spike_sm' || isDecoType(o.t) || isTurnable(o.t); },
   movable(o) { return !(o.tall || o.t === 'finish' || o.t === 'slab' || this.isTrigger(o.t) || (!isDecoType(o.t) && o.y !== Math.floor(o.y))); },
   // the angle an object is turned to, in degrees clockwise
   angOf(o) { if (o.a !== undefined) return o.a; if (o.t.startsWith('spike')) return (((o.t === 'spike_down' ? 2 : 0) + (o.r | 0)) & 3) * 90; return 0; },
   setAng(o, deg) {
     deg = ((Math.round(deg * 100) / 100) % 360 + 360) % 360;
-    if (isDecoType(o.t)) { if (deg) o.a = deg; else delete o.a; return; }
+    if (!o.t.startsWith('spike')) { if (deg) o.a = deg; else delete o.a; return; }
     delete o.a;
     if (deg % 90 === 0) {                      // whole quarter turns keep the old save format
       const q = deg / 90;
@@ -2820,7 +3087,7 @@ const Editor = {
     if (mv.length && (n & 1) && minY + w - 1 > CEILING_ROWS - 1) { toast('NOT ENOUGH ROOM TO ROTATE', '#facc15'); return; }
     this.pushUndo();
     this.sel.forEach(o => {
-      if (this.movable(o)) {
+      if (this.movable(o) && this.sel.length > 1) {
         const a = o.x - minX, b = o.y - minY;
         if (n === 1) { o.x = minX + b; o.y = minY + (w - 1 - a); }
         else if (n === 2) { o.x = minX + (w - 1 - a); o.y = minY + (h - 1 - b); }
@@ -2907,9 +3174,9 @@ const Editor = {
     if (t === 'spike' || t === 'spike_down') return (o.r & 1) ? { x: o.x, y: o.y + 0.1, w: 1, h: 0.8 } : { x: o.x + 0.1, y: o.y, w: 0.8, h: 1 };
     if (t === 'spike_sm') return (o.r & 1) ? { x: o.x, y: o.y + 0.1, w: 1, h: 0.8 } : { x: o.x + 0.1, y: o.y, w: 0.8, h: (o.r === 2 ? 1 : 0.5) };
     if (t === 'saw') return { x: o.x - 0.35, y: o.y - 0.35, w: 1.7, h: 1.7 };
-    if (t.startsWith('pad_')) return { x: o.x, y: o.y, w: 1, h: 0.4 };
+    if (t.startsWith('pad_')) return { x: o.x, y: o.y, w: 1, h: o.a ? 1 : 0.4 };
     if (t === 'finish') return { x: o.x, y: 0, w: 1, h: CEILING_ROWS };
-    if (isPortalType(t)) { const sp = portalSpec(t, o.tall); return { x: o.x, y: o.y, w: sp.w, h: sp.h }; }
+    if (isPortalType(t)) { const sp = portalSpec(t, o.tall), q = (o.a || 0) % 180 === 90, w = q ? sp.h : sp.w, h = q ? sp.w : sp.h; return { x: o.x + (sp.w - w) / 2, y: o.y + (sp.h - h) / 2, w, h }; }
     return { x: o.x, y: o.y, w: 1, h: 1 };
   },
   // the smallest object under the point wins, so a spike on a slab or an orb inside a tall gate can be picked
@@ -2992,7 +3259,7 @@ const Editor = {
     this.remapGroups(copies); this.objects.push(...copies); this.sel = copies; snapSlabs(this.objects); this.syncSel();
   },
   clearSel() { this.sel = []; this.drag = null; this.syncSel(); },
-  isTrigger(t) { return /^(portal_|grav_|size_|speed_|mirror_)/.test(t); },
+  isTrigger(t) { return /^(portal_|grav_|size_|speed_|mirror_|tp_)/.test(t); },
 
   palette: {
     blocks: { label: 'BLOCKS', subs: [
@@ -3013,7 +3280,8 @@ const Editor = {
       { id: 'gravity', label: 'GRAVITY', items: [{ id: 'grav_down', lbl: 'Down' }, { id: 'grav_up', lbl: 'Up' }, { id: 'grav_toggle', lbl: 'Flip' }] },
       { id: 'size', label: 'SIZE', items: [{ id: 'size_mini', lbl: 'Mini' }, { id: 'size_norm', lbl: 'Normal' }] },
       { id: 'speed', label: 'SPEED', items: [{ id: 'speed_05', lbl: '0.5x' }, { id: 'speed_1', lbl: '1x' }, { id: 'speed_2', lbl: '2x' }, { id: 'speed_3', lbl: '3x' }, { id: 'speed_4', lbl: '4x' }] },
-      { id: 'mirror', label: 'MIRROR', items: [{ id: 'mirror_on', lbl: 'Left' }, { id: 'mirror_off', lbl: 'Right' }] }
+      { id: 'mirror', label: 'MIRROR', items: [{ id: 'mirror_on', lbl: 'Left' }, { id: 'mirror_off', lbl: 'Right' }] },
+      { id: 'tele', label: 'TELEPORT', items: [{ id: 'tp_in', lbl: 'Entry' }, { id: 'tp_out', lbl: 'Exit' }] }
     ] },
     deco: { label: 'DECO', subs: [
       { id: 'dblocks', label: 'BLOCKS', items: [{ id: 'd_frame', lbl: 'Frame' }, { id: 'd_tile', lbl: 'Tile' }, { id: 'd_brick', lbl: 'Brick' }, { id: 'd_grid', lbl: 'Grid' }, { id: 'd_bevel', lbl: 'Bevel' }, { id: 'd_half', lbl: 'Half' }] },
@@ -3031,10 +3299,7 @@ const Editor = {
     const g = c.getContext('2d');
     try {
       if (isPortalType(id)) {
-        const col = /^portal_(cube)/.test(id) ? '#00ff88' : /ship/.test(id) ? '#ff66d9' : /ball/.test(id) ? '#ff3344' : /ufo/.test(id) ? '#ff9a3c' : /wave/.test(id) ? '#00e5ff' : /robot/.test(id) ? '#cbd5e1' : /spider/.test(id) ? '#b044ff' : /swing/.test(id) ? '#ffe600' : /^grav/.test(id) ? '#ffe600' : /^size/.test(id) ? '#ff66d9' : /^speed/.test(id) ? '#00ff88' : '#ff9a3c';
-        g.fillStyle = col + '33'; g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.roundRect(24, 6, 32, 68, 14); g.fill(); g.stroke();
-        g.fillStyle = '#fff'; g.font = '900 16px Orbitron, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(/^speed/.test(id) ? id.slice(6).replace('05', '.5') + 'x' : /^grav/.test(id) ? (id === 'grav_down' ? '▼' : id === 'grav_up' ? '▲' : '⇅') : /^size/.test(id) ? (id === 'size_mini' ? 'S' : 'N') : /^mirror/.test(id) ? (id === 'mirror_on' ? '◀' : '▶') : id.slice(7, 8).toUpperCase(), 40, 40);
+        drawGDPortal(g, id, 40, 6, 74, 17, 44, 0.9, 0.3);
       } else {
         const cell = (id === 'saw' ? 40 : 54), ox = (80 - cell) / 2, S = cell / BLOCK;
         renderObject({ t: id, x: 0, y: 0 }, wx => ox + wx * S, wy => 40 + cell / 2 - wy * S, S, 0.35, g);
@@ -3424,13 +3689,28 @@ const UI = {
     if (name === 'EDITOR') { document.getElementById('screen-editor').classList.remove('hidden'); Editor.renderPalette(); Editor.syncTools(); if (!Cloud._t) { Cloud._t = 1; Cloud.refresh().then(() => Editor.refreshMusic()); } }
   },
 
+  // neon faces: the eyes and mouth get fiercer as levels get harder
   diffFaceSVG(diff, color) {
-    const eyes = `<circle cx="18" cy="20" r="3.5" fill="#fff"/><circle cx="30" cy="20" r="3.5" fill="#fff"/>`;
-    const mouth = diff === 'EASY' ? `<path d="M16 31 Q24 38 32 31" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`
-      : diff === 'NORMAL' ? `<line x1="16" y1="32" x2="32" y2="32" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
-      : `<path d="M15 35 Q24 27 33 35" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-    const horns = diff === 'DEMON' ? `<path d="M7 17 L3 2 L19 8 Z M41 17 L45 2 L29 8 Z" fill="${color}" stroke="#000" stroke-width="3" stroke-linejoin="round"/>` : '';
-    return `<svg viewBox="0 0 48 48" class="w-full h-full drop-shadow">${horns}<circle cx="24" cy="24" r="21" fill="${color}" stroke="#000" stroke-width="3.5"/>${eyes}${mouth}</svg>`;
+    const name = String(diff || 'NORMAL').toUpperCase(), demon = name.includes('DEMON');
+    const ranks = ['EASY', 'NORMAL', 'HARD', 'HARDER', 'INSANE', 'EASY DEMON', 'MEDIUM DEMON', 'HARD DEMON', 'INSANE DEMON', 'EXTREME DEMON'];
+    const n = name === 'DEMON' ? 7 : Math.max(0, ranks.indexOf(name));
+    const c = ['#9ff5d9', '#5ee0d0', '#6cc4ff', '#8ea2ff', '#b69bff', '#d58cf5', '#e879c9', '#d9649f', '#b9557f', '#93466b'][n] || color, ink = n >= 7 ? '#ffffff' : '#0b1020';
+    const ln = (d, w = 3) => `<path d="${d}" stroke="${ink}" stroke-width="${w}" fill="none" stroke-linecap="square" stroke-linejoin="miter"/>`;
+    const eyes = n === 0 ? ln('M13 23 L16 19 L19 23 M29 23 L32 19 L35 23')
+      : n === 1 ? ln('M16 19 V23 M32 19 V23', 5)
+      : n === 2 ? ln('M13 21 H19 M29 21 H35')
+      : n < 5 ? ln('M13 18 L20 22 M35 18 L28 22', 4)
+      : `<path d="M11 17 L22 22 L14 25 Z M37 17 L26 22 L34 25 Z" fill="${ink}"/>`;
+    const mouth = n === 0 ? ln('M16 30 L20 34 H28 L32 30') : n === 1 ? ln('M18 32 H30') : n === 2 ? ln('M17 33 L21 31 H27 L31 33')
+      : n === 3 ? ln('M16 33 L20 30 L24 33 L28 30 L32 33') : n === 4 ? ln('M15 30 H33 V35 H15 Z M21 30 V35 M27 30 V35', 2)
+      : `<path d="M13 29 L17 33 L21 29 L24 33 L27 29 L31 33 L35 29 L32 37 H16 Z" fill="${ink}"/>`;
+    // a crest of spikes across the top: more of them as the difficulty rises
+    const count = Math.min(7, 3 + Math.floor(n / 2));
+    const top = Array.from({ length: count }, (_, i) => {
+      const deg = -54 + 108 * i / (count - 1);
+      return `<path d="M20 11 L24 ${demon ? 0 : 3} L28 11 Z" fill="${c}" transform="rotate(${deg} 24 27)"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 48 48" class="w-full h-full drop-shadow">${top}<circle cx="24" cy="27" r="18" fill="${c}" stroke="#0b1020" stroke-width="3"/><g transform="translate(0 1)">${eyes}${mouth}</g></svg>`;
   },
 
   q: '',
@@ -3472,7 +3752,7 @@ const UI = {
     document.getElementById('ls-name').textContent = lvl.name;
     document.getElementById('ls-diff-label').textContent = lvl.tier || lvl.diff;
     document.getElementById('ls-diff-label').style.color = lvl.diffColor;
-    document.getElementById('ls-diff-face').innerHTML = this.diffFaceSVG(lvl.diff, lvl.diffColor);
+    document.getElementById('ls-diff-face').innerHTML = this.diffFaceSVG(lvl.tier || lvl.diff, lvl.diffColor);
     document.getElementById('ls-stars').textContent = `${lvl.stars || 0} ★`;
     const sgi = lvl.song !== undefined ? lvl.song : (lvl.theme || 0);
     document.getElementById('ls-bpm').textContent = `${fmtBpm(lvl.bpm || 130)} BPM  ♪ ${MusicLib.label(lvl)}${lvl.author ? '  •  by ' + lvl.author + (lvl.uid ? '  •  ID ' + shortId(lvl.uid) : '') : ''}`;
@@ -3512,6 +3792,7 @@ const UI = {
     document.getElementById('comp-jumps').textContent = Game.jumps;
     document.getElementById('comp-reward').textContent = Game.practiceMode ? 'PRACTICE' : `+${lvl.stars || 0}★`;
     const cc = document.getElementById('comp-coins'); cc.innerHTML = '';
+    cc.style.display = String(Game.activeLevel.id).startsWith('wave_') ? 'none' : '';
     for (let i = 0; i < 3; i++) {
       const got = Game.collectedCoins[i];
       cc.innerHTML += `<div class="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center text-lg font-black ${got?'bg-yellow-400 text-black':'bg-black/50 text-gray-600'}">★</div>`;
@@ -3638,6 +3919,31 @@ bind('btn-quick-mute', () => { Storage.data.settings.musicOn = !Storage.data.set
 bind('btn-quick-reset', () => Confirm.ask('RESET ALL PROGRESS?', 'This permanently erases your stars, orbs, level progress, icons, settings and all custom levels. This cannot be undone.', 'YES, ERASE', () => { Storage.reset(); AudioEngine.syncVolume(); UI.syncSettingsUI(); UI.renderLevelCard(); toast('PROGRESS RESET', '#ff5f6d'); }));
 
 bind('btn-levels-back', () => UI.showScreen(UI.home || 'MENU'));
+const Waves = {
+  sel: 0,
+  open(i) {
+    let el = document.getElementById('screen-waves');
+    if (!el) { el = document.createElement('div'); el.id = 'screen-waves'; document.getElementById('screen-levels').parentNode.appendChild(el); }
+    el.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:auto;background:#070a14f2;color:#fff;padding:14px;font-weight:800;pointer-events:auto';
+    const done = l => (Storage.data.progress[l.id] || {}).normal >= 100;
+    const open = n => Storage.data.owner || n === 0 || done(WAVE_LEVELS[n - 1]);
+    if (i == null) i = Math.max(0, WAVE_LEVELS.findIndex(l => !done(l)));
+    this.sel = i;
+    const l = WAVE_LEVELS[i], p = Storage.getLevelProg(l.id), btn = 'border:0;border-radius:8px;padding:10px 18px;font-weight:900;cursor:pointer;';
+    el.innerHTML = `<div style="max-width:420px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><button data-a="back" style="${btn}background:#222b45;color:#fff">←</button><span>WAVE TRIALS</span><span>${WAVE_LEVELS.filter(done).length}/50</span></div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0">${WAVE_LEVELS.map((w, n) => `<button data-n="${n}" style="${btn}padding:10px 0;background:${done(w) ? '#0f6b4a' : '#1a2340'};color:#fff;opacity:${open(n) ? 1 : .35};outline:${n === i ? '2px solid #00e5ff' : 'none'}">${done(w) ? '✓' : open(n) ? n + 1 : '🔒'}</button>`).join('')}</div>
+      <div style="background:#111830;border-radius:12px;padding:12px;text-align:center">${i + 1}. ${l.name} ${done(l) ? '✓' : ''}
+      <div style="font-size:12px;color:#9fb3d9;margin:6px">Normal ${Math.floor(p.normal)}% · Practice ${Math.floor(p.practice)}%</div>
+      <button data-a="play" style="${btn}background:#00e5ff;color:#04121a">PLAY</button> <button data-a="practice" style="${btn}background:#8b5cf6;color:#fff">PRACTICE</button></div></div>`;
+    el.onclick = e => {
+      const d = (e.target.closest('button') || {}).dataset; if (!d) return;
+      if (d.a === 'back') el.style.display = 'none';
+      else if (d.n != null) { if (open(+d.n)) this.open(+d.n); else toast('Complete the earlier challenge first', '#fbbf24'); }
+      else if (d.a && open(this.sel)) { el.style.display = 'none'; Game.startLevel(WAVE_LEVELS[this.sel], d.a === 'practice'); }
+    };
+  }
+};
+bind('tab-waves', () => Waves.open());
 bind('tab-official', () => { UI.lsTab = 'official'; UI.lsIndex = 0; UI.renderLevelCard(); });
 bind('tab-custom', () => { UI.lsTab = 'custom'; UI.lsIndex = 0; UI.renderLevelCard(); });
 bind('btn-ls-prev', () => { UI.lsIndex--; UI.renderLevelCard(); });
@@ -3685,6 +3991,7 @@ bind('btn-comp-replay', () => Game.startLevel(Game.activeLevel, Game.practiceMod
 bind('btn-comp-next', () => {
   if (/^(daily_|weekly_)/.test(Game.activeLevel.id)) { UI.showScreen('HUB'); return; }
   if (String(Game.activeLevel.id).startsWith('online_')) { UI.lsTab = 'online'; UI.home = 'HUB'; UI.showScreen('LEVELS'); return; }
+  if (String(Game.activeLevel.id).startsWith('wave_')) { const n = +Game.activeLevel.id.slice(5); UI.showScreen('LEVELS'); Waves.open(Math.min(49, Storage.getLevelProg(Game.activeLevel.id).normal >= 100 ? n : n - 1)); return; }
   if (Game.fromEditor) { UI.showScreen('EDITOR'); return; }
   const isCustom = Storage.data.customLevels.some(l => l.id === Game.activeLevel.id);
   const list = isCustom ? Storage.data.customLevels : OFFICIAL_LEVELS;
@@ -3816,7 +4123,7 @@ const Share = {
     if (!o || !Array.isArray(o.objects)) throw new Error('bad level');
     const objs = o.objects.filter(x => x && typeof x.t === 'string' && Number.isFinite(x.x) && Number.isFinite(x.y)).slice(0, 6000).map(x => {
       const r = { t: x.t, x: x.x, y: x.y }; if (typeof x.ci === 'number') r.ci = x.ci; if (x.tall === true) r.tall = true; if (/^spike/.test(x.t) && [1, 2, 3].includes(x.r)) r.r = x.r;
-      if ((/^spike/.test(x.t) || /^d_[a-z_]{2,14}$/.test(x.t)) && Number.isFinite(x.a) && x.a) r.a = Math.round((((x.a % 360) + 360) % 360) * 100) / 100;
+      if ((/^spike/.test(x.t) || /^d_[a-z_]{2,14}$/.test(x.t) || isTurnable(x.t)) && Number.isFinite(x.a) && x.a) r.a = Math.round((((x.a % 360) + 360) % 360) * 100) / 100;
       if (/^d_/.test(x.t)) { if (Number.isInteger(x.c) && x.c > 0 && x.c < DECO_COLORS.length) r.c = x.c; if (Number.isFinite(x.k) && x.k !== 1) r.k = Math.max(0.25, Math.min(4, x.k)); if (x.z === 1) r.z = 1; }
       if (typeof x.hx === 'string' && /^[0-9a-f]{6}$/i.test(x.hx) && /^(block|slab|spike|spike_down|spike_sm|saw|saw_sm|d_[a-z_]+)$/.test(x.t)) r.hx = x.hx.toLowerCase();
       if (Number.isFinite(x.op) && x.op > 0 && x.op < 1 && /^(block|slab|d_[a-z_]+)$/.test(x.t)) r.op = Math.round(x.op * 100) / 100;
@@ -4181,7 +4488,7 @@ const Preview = {
     const lk = $('pv-lock'); lk.classList.toggle('hidden', !locked);
     if (locked) lk.textContent = '🔒 LOCKED: ' + coinsNeeded(l) + ' COINS NEEDED (YOU HAVE ' + coinsOwned() + ')';
     const col = l.diffColor || '#00e5ff';
-    $('pv-face').innerHTML = UI.diffFaceSVG(l.diff, col);
+    $('pv-face').innerHTML = UI.diffFaceSVG(l.tier || l.diff, col);
     $('pv-diff').textContent = l.tier || l.diff; $('pv-diff').style.color = col;
     $('pv-stars').textContent = (l.stars || 0) + ' ★';
     $('pv-coins').innerHTML = [0, 1, 2].map(k => '<div class="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-[11px] font-black ' + (pr.coins[k] ? 'bg-yellow-400 text-black' : 'bg-black/50 text-gray-500') + '">★</div>').join('');
@@ -4500,7 +4807,7 @@ function frame(ts) {
 
 // ---- hidden owner switch: tap the title 7 times, then type the code. Only a hash of the code is stored here. ----
 (function () {
-  const OWNER = { salt: "gp.owner.v1|", sha: "fb3da5f7df19e1a7a37afb4ca1b7212c421528df3cd53ebbd9eb8442191d6bea", cyr: 527758080834705 };
+  const OWNER = { salt: "gp.owner.v1|", sha: "5168cfdbdf8cbc4d5929c8c8cccfc2f6626223711bc42df74d01988cba38a4ff", cyr: 4377001347819938 };
   const cyrb53 = (str, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return 4294967296 * (2097151 & h2) + (h1 >>> 0); };
   async function check(txt) {
     const s = OWNER.salt + String(txt).trim().toLowerCase();
